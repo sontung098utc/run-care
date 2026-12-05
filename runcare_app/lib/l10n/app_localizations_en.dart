@@ -12,19 +12,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appTitle => 'RunCare - Running & Health';
 
   @override
-  String get navHome => 'Home';
+  String get navHome => 'History';
 
   @override
   String get navRun => 'Run';
 
   @override
-  String get navAcademy => 'Academy';
-
-  @override
-  String get navInjury => 'Injuries';
+  String get navWatch => 'Aolon 4';
 
   @override
   String get navProfile => 'Profile';
+
+  @override
+  String get onboardingTitle => 'Welcome to RunCare';
+
+  @override
+  String get onboardingSubtitle =>
+      'Bilingual running & health coach with Aolon Tetra 4 smartwatch integration';
+
+  @override
+  String get nameLabel => 'Display Name';
+
+  @override
+  String get emailLabel => 'Email (optional for Offline mode)';
+
+  @override
+  String get disclaimerAgree =>
+      'I understand RunCare provides evidence-based training guidance (ACSM/BJSM) and does not replace medical diagnosis.';
+
+  @override
+  String get continueBtn => 'Get Started';
 
   @override
   String get watchStatusTitle => 'Aolon Tetra 4 Watch';
@@ -46,6 +63,73 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hrZonesTitle => '5 Heart Rate Zones (Karvonen)';
+
+  @override
+  String get weightLabel => 'Weight (kg)';
+
+  @override
+  String get heightLabel => 'Height (cm)';
+
+  @override
+  String get ageLabel => 'Age';
+
+  @override
+  String get restingHrLabel => 'Resting HR (bpm)';
+
+  @override
+  String get sexMale => 'Male';
+
+  @override
+  String get sexFemale => 'Female';
+
+  @override
+  String get saveProfileBtn => 'Save Body Profile';
+
+  @override
+  String get profileSavedMsg => 'Body profile saved!';
+
+  @override
+  String get distanceLabel => 'Distance';
+
+  @override
+  String get paceLabel => 'Pace';
+
+  @override
+  String get durationLabel => 'Duration';
+
+  @override
+  String get heartRateLabel => 'Heart Rate';
+
+  @override
+  String get cadenceLabel => 'Cadence';
+
+  @override
+  String get startRunBtn => 'START RUN';
+
+  @override
+  String get pauseRunBtn => 'PAUSE';
+
+  @override
+  String get resumeRunBtn => 'RESUME';
+
+  @override
+  String get finishRunBtn => 'FINISH & SAVE';
+
+  @override
+  String get simModeLabel => 'Indoor Simulator (Demo)';
+
+  @override
+  String get realGpsLabel => 'Real Outdoor GPS';
+
+  @override
+  String get runSummaryTitle => 'Run Summary';
+
+  @override
+  String get noRunsYet =>
+      'No runs recorded yet. Switch to the Run tab to start!';
+
+  @override
+  String get weeklySummaryTitle => 'Overall Stats';
 
   @override
   String get medicalDisclaimer =>

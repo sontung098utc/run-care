@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:runcare_app/core/biometrics/biometrics_calculator.dart';
+import 'package:runcare_app/core/storage/local_store.dart';
+import 'package:runcare_app/features/auth/onboarding_screen.dart';
+import 'package:runcare_app/features/history/history_screen.dart';
+import 'package:runcare_app/features/profile/profile_screen.dart';
+import 'package:runcare_app/features/run_tracker/run_tracker_screen.dart';
+import 'package:runcare_app/features/wearables/aolon_watch_screen.dart';
 import 'package:runcare_app/l10n/app_localizations.dart';
 
 void main() {
@@ -15,7 +20,30 @@ class RunCareApp extends StatefulWidget {
 }
 
 class _RunCareAppState extends State<RunCareApp> {
+  final _store = LocalStore();
   Locale _locale = const Locale('vi');
+  RunnerProfile _profile = const RunnerProfile();
+  List<RunSession> _runs = const [];
+  int? _liveWatchHr;
+  int _tabIndex = 1; // Default to Run tab after onboarding
+  bool _loaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _bootstrap();
+  }
+
+  Future<void> _bootstrap() async {
+    final profile = await _store.loadProfile();
+    final runs = await _store.loadRuns();
+    if (!mounted) return;
+    setState(() {
+      _profile = profile;
+      _runs = runs;
+      _loaded = true;
+    });
+  }
 
   void _toggleLocale() {
     setState(() {
@@ -23,6 +51,16 @@ class _RunCareAppState extends State<RunCareApp> {
           ? const Locale('en')
           : const Locale('vi');
     });
+  }
+
+  Future<void> _updateProfile(RunnerProfile updated) async {
+    setState(() => _profile = updated);
+    await _store.saveProfile(updated);
+  }
+
+  Future<void> _addRun(RunSession session) async {
+    setState(() => _runs = [session, ..._runs]);
+    await _store.addRun(session);
   }
 
   @override
@@ -43,35 +81,80 @@ class _RunCareAppState extends State<RunCareApp> {
           brightness: Brightness.dark,
         ),
       ),
-      home: Sprint1ShellScreen(
-        locale: _locale,
-        onToggleLocale: _toggleLocale,
-      ),
+      home: !_loaded
+          ? const Scaffold(body: Center(child: CircularProgressIndicator()))
+          : !_profile.acceptedDisclaimer
+          ? OnboardingScreen(
+              initialProfile: _profile,
+              locale: _locale,
+              onToggleLocale: _toggleLocale,
+              onComplete: _updateProfile,
+            )
+          : _MainHomeShell(
+              locale: _locale,
+              tabIndex: _tabIndex,
+              profile: _profile,
+              runs: _runs,
+              liveWatchHr: _liveWatchHr,
+              onSelectTab: (i) => setState(() => _tabIndex = i),
+              onToggleLocale: _toggleLocale,
+              onSaveProfile: _updateProfile,
+              onSaveRun: _addRun,
+              onLiveHrUpdate: (bpm) => setState(() => _liveWatchHr = bpm),
+            ),
     );
   }
 }
 
-class Sprint1ShellScreen extends StatelessWidget {
+class _MainHomeShell extends StatelessWidget {
   final Locale locale;
+  final int tabIndex;
+  final RunnerProfile profile;
+  final List<RunSession> runs;
+  final int? liveWatchHr;
+  final ValueChanged<int> onSelectTab;
   final VoidCallback onToggleLocale;
+  final ValueChanged<RunnerProfile> onSaveProfile;
+  final ValueChanged<RunSession> onSaveRun;
+  final ValueChanged<int> onLiveHrUpdate;
 
-  const Sprint1ShellScreen({
-    super.key,
+  const _MainHomeShell({
     required this.locale,
+    required this.tabIndex,
+    required this.profile,
+    required this.runs,
+    required this.liveWatchHr,
+    required this.onSelectTab,
     required this.onToggleLocale,
+    required this.onSaveProfile,
+    required this.onSaveRun,
+    required this.onLiveHrUpdate,
   });
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final sample = BiometricsCalculator.evaluate(
-      weightKg: 68,
-      heightCm: 172,
-      age: 30,
-      sex: BiologicalSex.male,
-      hrRest: 60,
-    );
     final isVi = locale.languageCode == 'vi';
+
+    final pages = [
+      HistoryScreen(runs: runs, locale: locale),
+      RunTrackerScreen(
+        profile: profile,
+        locale: locale,
+        liveWatchHrBpm: liveWatchHr,
+        onSaveRun: onSaveRun,
+      ),
+      AolonWatchScreen(
+        locale: locale,
+        liveHrBpm: liveWatchHr,
+        onLiveHrUpdate: onLiveHrUpdate,
+      ),
+      ProfileScreen(
+        profile: profile,
+        locale: locale,
+        onSaveProfile: onSaveProfile,
+      ),
+    ];
 
     return Scaffold(
       appBar: AppBar(
@@ -84,63 +167,26 @@ class Sprint1ShellScreen extends StatelessWidget {
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l10n.watchStatusTitle,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 8),
-                  Text('• ${l10n.watchBlePath}'),
-                  Text('• ${l10n.watchHealthPath}'),
-                ],
-              ),
-            ),
+      body: IndexedStack(index: tabIndex, children: pages),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: tabIndex,
+        onDestinationSelected: onSelectTab,
+        destinations: [
+          NavigationDestination(
+            icon: const Icon(Icons.history),
+            label: l10n.navHome,
           ),
-          const SizedBox(height: 12),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l10n.biometricsTitle,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'BMI: ${sample.bmi} (${isVi ? sample.bmiCategoryVi : sample.bmiCategoryEn}) • BMR: ${sample.bmrKcal.toInt()} kcal • HRmax: ${sample.hrMaxTanaka} bpm',
-                  ),
-                  const Divider(height: 24),
-                  Text(
-                    l10n.hrZonesTitle,
-                    style: Theme.of(context).textTheme.titleSmall,
-                  ),
-                  const SizedBox(height: 8),
-                  ...sample.zones.map(
-                    (z) => Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 2),
-                      child: Text(
-                        'Z${z.zone} ${isVi ? z.nameVi : z.nameEn}: ${z.minBpm}–${z.maxBpm} bpm',
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+          NavigationDestination(
+            icon: const Icon(Icons.directions_run),
+            label: l10n.navRun,
           ),
-          const SizedBox(height: 12),
-          Text(
-            l10n.medicalDisclaimer,
-            style: Theme.of(context).textTheme.bodySmall,
+          NavigationDestination(
+            icon: const Icon(Icons.watch),
+            label: l10n.navWatch,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.person),
+            label: l10n.navProfile,
           ),
         ],
       ),

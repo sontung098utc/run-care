@@ -107,7 +107,7 @@ abstract class AppLocalizations {
   /// No description provided for @navHome.
   ///
   /// In vi, this message translates to:
-  /// **'Tổng quan'**
+  /// **'Lịch sử'**
   String get navHome;
 
   /// No description provided for @navRun.
@@ -116,23 +116,53 @@ abstract class AppLocalizations {
   /// **'Chạy bộ'**
   String get navRun;
 
-  /// No description provided for @navAcademy.
+  /// No description provided for @navWatch.
   ///
   /// In vi, this message translates to:
-  /// **'Kỹ thuật'**
-  String get navAcademy;
-
-  /// No description provided for @navInjury.
-  ///
-  /// In vi, this message translates to:
-  /// **'Chấn thương'**
-  String get navInjury;
+  /// **'Aolon 4'**
+  String get navWatch;
 
   /// No description provided for @navProfile.
   ///
   /// In vi, this message translates to:
   /// **'Hồ sơ'**
   String get navProfile;
+
+  /// No description provided for @onboardingTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chào mừng đến với RunCare'**
+  String get onboardingTitle;
+
+  /// No description provided for @onboardingSubtitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trợ lý chạy bộ & theo dõi sức khỏe song ngữ tích hợp đồng hồ Aolon Tetra 4'**
+  String get onboardingSubtitle;
+
+  /// No description provided for @nameLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tên hiển thị'**
+  String get nameLabel;
+
+  /// No description provided for @emailLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Email (tuỳ chọn cho chế độ Offline)'**
+  String get emailLabel;
+
+  /// No description provided for @disclaimerAgree.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tôi hiểu RunCare hỗ trợ tập luyện theo chuẩn khoa học (ACSM/BJSM) và không thay thế chẩn đoán y khoa của bác sĩ.'**
+  String get disclaimerAgree;
+
+  /// No description provided for @continueBtn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bắt đầu sử dụng'**
+  String get continueBtn;
 
   /// No description provided for @watchStatusTitle.
   ///
@@ -175,6 +205,138 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'5 Vùng Nhịp tim (Karvonen)'**
   String get hrZonesTitle;
+
+  /// No description provided for @weightLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cân nặng (kg)'**
+  String get weightLabel;
+
+  /// No description provided for @heightLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chiều cao (cm)'**
+  String get heightLabel;
+
+  /// No description provided for @ageLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Độ tuổi'**
+  String get ageLabel;
+
+  /// No description provided for @restingHrLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhịp tim nghỉ (bpm)'**
+  String get restingHrLabel;
+
+  /// No description provided for @sexMale.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nam'**
+  String get sexMale;
+
+  /// No description provided for @sexFemale.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nữ'**
+  String get sexFemale;
+
+  /// No description provided for @saveProfileBtn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưu hồ sơ cơ thể'**
+  String get saveProfileBtn;
+
+  /// No description provided for @profileSavedMsg.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã lưu hồ sơ cơ thể!'**
+  String get profileSavedMsg;
+
+  /// No description provided for @distanceLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quãng đường'**
+  String get distanceLabel;
+
+  /// No description provided for @paceLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tốc độ (Pace)'**
+  String get paceLabel;
+
+  /// No description provided for @durationLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thời gian'**
+  String get durationLabel;
+
+  /// No description provided for @heartRateLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhịp tim'**
+  String get heartRateLabel;
+
+  /// No description provided for @cadenceLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Guồng chân'**
+  String get cadenceLabel;
+
+  /// No description provided for @startRunBtn.
+  ///
+  /// In vi, this message translates to:
+  /// **'BẮT ĐẦU CHẠY'**
+  String get startRunBtn;
+
+  /// No description provided for @pauseRunBtn.
+  ///
+  /// In vi, this message translates to:
+  /// **'TẠM DỪNG'**
+  String get pauseRunBtn;
+
+  /// No description provided for @resumeRunBtn.
+  ///
+  /// In vi, this message translates to:
+  /// **'TIẾP TỤC'**
+  String get resumeRunBtn;
+
+  /// No description provided for @finishRunBtn.
+  ///
+  /// In vi, this message translates to:
+  /// **'KẾT THÚC & LƯU'**
+  String get finishRunBtn;
+
+  /// No description provided for @simModeLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mô phỏng chạy (Test trong nhà)'**
+  String get simModeLabel;
+
+  /// No description provided for @realGpsLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'GPS thực tế ngoài trời'**
+  String get realGpsLabel;
+
+  /// No description provided for @runSummaryTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tổng kết Buổi chạy'**
+  String get runSummaryTitle;
+
+  /// No description provided for @noRunsYet.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có buổi chạy nào. Hãy chuyển sang tab Chạy bộ để bắt đầu!'**
+  String get noRunsYet;
+
+  /// No description provided for @weeklySummaryTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thống kê Tổng hợp'**
+  String get weeklySummaryTitle;
 
   /// No description provided for @medicalDisclaimer.
   ///

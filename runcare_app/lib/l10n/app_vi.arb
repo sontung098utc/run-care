@@ -1,0 +1,17 @@
+{
+  "@@locale": "vi",
+  "appTitle": "RunCare - Chạy bộ & Sức khỏe",
+  "navHome": "Tổng quan",
+  "navRun": "Chạy bộ",
+  "navAcademy": "Kỹ thuật",
+  "navInjury": "Chấn thương",
+  "navProfile": "Hồ sơ",
+  "watchStatusTitle": "Đồng hồ Aolon Tetra 4",
+  "watchBlePath": "Luồng A: Bluetooth trực tiếp (BLE 0x180D)",
+  "watchHealthPath": "Luồng B: Đồng bộ Apple HealthKit",
+  "scanAolonBtn": "Quét Aolon Tetra 4 (BLE)",
+  "syncHealthKitBtn": "Đọc nhịp tim từ Apple Health",
+  "biometricsTitle": "Chỉ số Sinh trắc học",
+  "hrZonesTitle": "5 Vùng Nhịp tim (Karvonen)",
+  "medicalDisclaimer": "Thông tin mang tính hỗ trợ tập luyện theo chuẩn ACSM/BJSM, không thay thế chẩn đoán của bác sĩ."
+}

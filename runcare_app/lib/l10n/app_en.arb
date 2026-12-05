@@ -1,0 +1,17 @@
+{
+  "@@locale": "en",
+  "appTitle": "RunCare - Running & Health",
+  "navHome": "Home",
+  "navRun": "Run",
+  "navAcademy": "Academy",
+  "navInjury": "Injuries",
+  "navProfile": "Profile",
+  "watchStatusTitle": "Aolon Tetra 4 Watch",
+  "watchBlePath": "Path A: Direct Bluetooth (BLE 0x180D)",
+  "watchHealthPath": "Path B: Apple HealthKit Bridge",
+  "scanAolonBtn": "Scan Aolon Tetra 4 (BLE)",
+  "syncHealthKitBtn": "Read Heart Rate from Apple Health",
+  "biometricsTitle": "Biometric Profile",
+  "hrZonesTitle": "5 Heart Rate Zones (Karvonen)",
+  "medicalDisclaimer": "Training guidance based on ACSM/BJSM standards; does not replace medical diagnosis."
+}

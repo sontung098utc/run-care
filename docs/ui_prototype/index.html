@@ -1,0 +1,2257 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RunCare — Interactive Mobile Prototype (iPhone + Aolon Tetra 4)</title>
+<style>
+  :root {
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+    /* Presentation page */
+    --stage-bg: #090b10;
+    --stage-text: #f3f5f8;
+    --stage-muted: #94a3b8;
+    --stage-border: rgba(255, 255, 255, 0.12);
+    --stage-pill: rgba(255, 255, 255, 0.06);
+
+    /* App Dark Theme (Default: outdoor/night visibility) */
+    --bg: #0b0e13;
+    --surface: #141922;
+    --surface-2: #1c2330;
+    --surface-elevated: #222b3a;
+    --text: #f8fafc;
+    --text-secondary: #9aa6b8;
+    --text-muted: #68758a;
+    --border: rgba(255, 255, 255, 0.08);
+    --accent: #ccff00; /* NRC Volt */
+    --accent-ink: #0b0e13;
+    --accent-soft: rgba(204, 255, 0, 0.14);
+    --orange: #ff5a1f; /* Strava Coral-Orange */
+    --orange-soft: rgba(255, 90, 31, 0.16);
+    --blue: #38bdf8;
+    --blue-soft: rgba(56, 189, 248, 0.15);
+    --green: #22c55e;
+    --green-soft: rgba(34, 197, 94, 0.15);
+    --yellow: #facc15;
+    --red: #ff3b5c;
+    --red-soft: rgba(255, 59, 92, 0.15);
+    --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    --nav-bg: rgba(15, 19, 27, 0.88);
+    --ring-track: #232c3b;
+    --input-bg: #0f141d;
+  }
+
+  [data-theme="light"] {
+    --stage-bg: #eef2f6;
+    --stage-text: #0f172a;
+    --stage-muted: #475569;
+    --stage-border: rgba(15, 23, 42, 0.12);
+    --stage-pill: rgba(255, 255, 255, 0.85);
+
+    /* App Light Theme (High-contrast sunlight) */
+    --bg: #f4f6f9;
+    --surface: #ffffff;
+    --surface-2: #edf1f7;
+    --surface-elevated: #ffffff;
+    --text: #090d16;
+    --text-secondary: #3f4b5e;
+    --text-muted: #64748b;
+    --border: rgba(15, 23, 42, 0.1);
+    --accent: #0b0e13;
+    --accent-ink: #ccff00;
+    --accent-soft: rgba(11, 14, 19, 0.08);
+    --orange: #e04810;
+    --orange-soft: rgba(224, 72, 16, 0.12);
+    --blue: #0284c7;
+    --blue-soft: rgba(2, 132, 199, 0.12);
+    --green: #15803d;
+    --green-soft: rgba(21, 128, 61, 0.12);
+    --yellow: #ca8a04;
+    --red: #dc2626;
+    --red-soft: rgba(220, 38, 38, 0.1);
+    --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    --nav-bg: rgba(255, 255, 255, 0.92);
+    --ring-track: #dfe5ee;
+    --input-bg: #f8fafc;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: var(--font-sans);
+    background: var(--stage-bg);
+    color: var(--stage-text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 18px 16px 32px;
+    transition: background 0.25s ease, color 0.25s ease;
+  }
+
+  /* Presentation Top Bar */
+  .stage-bar {
+    width: 100%;
+    max-width: 720px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+    padding: 10px 16px;
+    border-radius: 16px;
+    background: var(--stage-pill);
+    border: 1px solid var(--stage-border);
+    backdrop-filter: blur(12px);
+  }
+
+  .stage-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .stage-logo {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    background: #ccff00;
+    color: #0b0e13;
+    display: grid;
+    place-items: center;
+    font-weight: 900;
+    font-size: 15px;
+    letter-spacing: -0.5px;
+  }
+
+  .stage-title {
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  .stage-sub {
+    font-size: 11px;
+    color: var(--stage-muted);
+  }
+
+  .stage-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .segmented {
+    display: inline-flex;
+    background: rgba(128, 128, 128, 0.14);
+    border-radius: 10px;
+    padding: 3px;
+    border: 1px solid var(--stage-border);
+  }
+
+  .segmented button {
+    border: none;
+    background: transparent;
+    color: var(--stage-muted);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .segmented button.active {
+    background: #ccff00;
+    color: #0b0e13;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  }
+
+  /* iPhone Frame */
+  .iphone-bezel {
+    position: relative;
+    width: 392px;
+    height: 820px;
+    max-width: 100%;
+    border-radius: 52px;
+    padding: 11px;
+    background: linear-gradient(145deg, #2e3440, #11141a 45%, #232833);
+    box-shadow:
+      0 30px 70px rgba(0, 0, 0, 0.55),
+      0 0 0 1px rgba(255, 255, 255, 0.12) inset,
+      0 0 0 3px #0c0e13;
+    flex-shrink: 0;
+  }
+
+  .iphone-screen {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: 42px;
+    background: var(--bg);
+    color: var(--text);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: background 0.25s ease, color 0.25s ease;
+  }
+
+  /* Status Bar & Dynamic Island */
+  .status-bar {
+    position: relative;
+    height: 48px;
+    padding: 14px 26px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: 700;
+    flex-shrink: 0;
+    z-index: 20;
+    background: var(--bg);
+    transition: background 0.25s ease;
+  }
+
+  .dynamic-island {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 112px;
+    height: 30px;
+    border-radius: 20px;
+    background: #000000;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 10px;
+  }
+
+  .island-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #22c55e;
+    box-shadow: 0 0 8px #22c55e;
+  }
+
+  .island-hr {
+    color: #ccff00;
+    font-size: 10px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .status-icons {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+  }
+
+  /* Scrollable App Content */
+  .app-body {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 8px 16px 96px;
+    scrollbar-width: none;
+  }
+  .app-body::-webkit-scrollbar { display: none; }
+
+  .tab-view { display: none; animation: fadeIn 0.22s ease; }
+  .tab-view.active { display: block; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Common UI Elements */
+  .header-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .page-title {
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.6px;
+    line-height: 1.15;
+  }
+
+  .page-sub {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-top: 2px;
+  }
+
+  .watch-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: var(--green-soft);
+    border: 1px solid rgba(34, 197, 94, 0.35);
+    color: var(--green);
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: transform 0.15s ease;
+  }
+  .watch-pill:active { transform: scale(0.96); }
+
+  .pulse-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--green);
+    animation: pulse 1.6s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.45; transform: scale(1.3); }
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 15px;
+    margin-bottom: 12px;
+    box-shadow: var(--shadow);
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+
+  .card-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    color: var(--text-secondary);
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .badge-accent { background: var(--accent-soft); color: var(--accent); }
+  .badge-orange { background: var(--orange-soft); color: var(--orange); }
+  .badge-blue { background: var(--blue-soft); color: var(--blue); }
+  .badge-green { background: var(--green-soft); color: var(--green); }
+  .badge-red { background: var(--red-soft); color: var(--red); }
+
+  .btn {
+    border: none;
+    border-radius: 14px;
+    font-family: inherit;
+    font-weight: 700;
+    font-size: 14px;
+    padding: 12px 16px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: transform 0.15s ease, opacity 0.15s ease;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary {
+    background: var(--accent);
+    color: var(--accent-ink);
+    width: 100%;
+  }
+  .btn-secondary {
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-danger {
+    background: var(--red-soft);
+    color: var(--red);
+    border: 1px solid rgba(255, 59, 92, 0.3);
+  }
+
+  /* TAB 1: HOME */
+  .ring-wrap {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .ring-box {
+    position: relative;
+    width: 112px;
+    height: 112px;
+    flex-shrink: 0;
+  }
+
+  .ring-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .ring-val {
+    font-size: 22px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+  }
+
+  .ring-unit {
+    font-size: 11px;
+    color: var(--text-secondary);
+    font-weight: 600;
+  }
+
+  .ring-stats {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .stat-line {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+  }
+  .stat-line span:first-child { color: var(--text-secondary); }
+  .stat-line strong { font-variant-numeric: tabular-nums; }
+
+  .rule-bar {
+    height: 8px;
+    border-radius: 999px;
+    background: var(--ring-track);
+    overflow: hidden;
+    display: flex;
+    margin-top: 2px;
+  }
+  .rule-easy { width: 82%; background: var(--green); }
+  .rule-hard { width: 18%; background: var(--orange); }
+
+  .workout-card {
+    background: linear-gradient(135deg, var(--surface) 0%, var(--surface-2) 100%);
+    border: 1px solid var(--border);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .workout-title {
+    font-size: 19px;
+    font-weight: 800;
+    margin-bottom: 4px;
+    letter-spacing: -0.3px;
+  }
+
+  .workout-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 10px 0 12px;
+  }
+
+  .meta-chip {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 5px 9px;
+    border-radius: 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+  }
+
+  .shoe-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+
+  .shoe-name {
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  .progress-track {
+    height: 8px;
+    border-radius: 999px;
+    background: var(--ring-track);
+    overflow: hidden;
+    margin-bottom: 6px;
+  }
+
+  .progress-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--blue), var(--accent));
+  }
+
+  /* TAB 2: RUN */
+  .cue-banner {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: var(--accent-soft);
+    border: 1px solid rgba(204, 255, 0, 0.35);
+    margin-bottom: 14px;
+  }
+  [data-theme="light"] .cue-banner {
+    background: #0b0e13;
+    color: #ccff00;
+    border-color: #0b0e13;
+  }
+
+  .soundwave {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    height: 18px;
+    flex-shrink: 0;
+  }
+  .soundwave span {
+    width: 3px;
+    border-radius: 2px;
+    background: var(--accent);
+    animation: wave 1s ease-in-out infinite;
+  }
+  [data-theme="light"] .soundwave span { background: #ccff00; }
+  .soundwave span:nth-child(1) { height: 7px; animation-delay: 0s; }
+  .soundwave span:nth-child(2) { height: 15px; animation-delay: 0.15s; }
+  .soundwave span:nth-child(3) { height: 10px; animation-delay: 0.3s; }
+  .soundwave span:nth-child(4) { height: 16px; animation-delay: 0.45s; }
+  @keyframes wave {
+    0%, 100% { transform: scaleY(0.5); }
+    50% { transform: scaleY(1.1); }
+  }
+
+  .cue-text {
+    font-size: 12.5px;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  .run-hero {
+    text-align: center;
+    padding: 14px 10px 18px;
+    border-radius: 22px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    margin-bottom: 12px;
+  }
+
+  .run-dist {
+    font-size: 62px;
+    font-weight: 900;
+    letter-spacing: -2.5px;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .run-dist-label {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-secondary);
+    margin-top: 4px;
+  }
+
+  .run-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .metric-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 13px;
+  }
+
+  .metric-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-secondary);
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .metric-val {
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: -1px;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+  }
+
+  .metric-unit {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-left: 2px;
+  }
+
+  .hr-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 13px 14px;
+    margin-bottom: 14px;
+  }
+
+  .hr-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+
+  .hr-main {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+
+  .hr-bpm {
+    font-size: 36px;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+
+  .zone-segments {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 4px;
+    margin-top: 6px;
+  }
+
+  .z-seg {
+    height: 7px;
+    border-radius: 99px;
+    opacity: 0.25;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+  .z-seg.active {
+    opacity: 1;
+    transform: scaleY(1.35);
+  }
+
+  .run-controls {
+    display: flex;
+    gap: 10px;
+  }
+
+  /* TAB 3: ACADEMY */
+  .academy-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .tech-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 14px 12px;
+    cursor: pointer;
+    transition: transform 0.15s ease, border-color 0.2s ease;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 136px;
+  }
+  .tech-card:hover { border-color: var(--accent); }
+  .tech-card:active { transform: scale(0.97); }
+
+  .tech-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    margin-bottom: 10px;
+    font-size: 18px;
+    font-weight: 800;
+  }
+
+  .tech-title {
+    font-size: 13.5px;
+    font-weight: 800;
+    line-height: 1.25;
+    margin-bottom: 4px;
+  }
+
+  .tech-sub {
+    font-size: 11px;
+    color: var(--text-secondary);
+    line-height: 1.3;
+  }
+
+  /* TAB 4: INJURY HUB */
+  .bodymap-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 14px;
+  }
+
+  .bodymap-wrap {
+    position: relative;
+    width: 220px;
+    height: 235px;
+    margin: 4px 0 10px;
+  }
+
+  .hotspot {
+    cursor: pointer;
+    transition: transform 0.2s ease;
+  }
+  .hotspot circle.outer {
+    fill: rgba(255, 90, 31, 0.28);
+    stroke: #ff5a1f;
+    stroke-width: 1.5;
+  }
+  .hotspot circle.inner {
+    fill: #ff5a1f;
+  }
+  .hotspot.selected circle.outer {
+    fill: rgba(204, 255, 0, 0.32);
+    stroke: #ccff00;
+    stroke-width: 2;
+  }
+  .hotspot.selected circle.inner {
+    fill: #ccff00;
+  }
+  [data-theme="light"] .hotspot.selected circle.outer {
+    fill: rgba(220, 38, 38, 0.22);
+    stroke: #dc2626;
+  }
+  [data-theme="light"] .hotspot.selected circle.inner {
+    fill: #dc2626;
+  }
+
+  .hotspot-chips {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .chip-btn {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text-secondary);
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 5px 9px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .chip-btn.active {
+    background: var(--accent);
+    color: var(--accent-ink);
+    border-color: var(--accent);
+  }
+
+  .red-flag-box {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--red-soft);
+    border: 1px solid rgba(255, 59, 92, 0.35);
+    font-size: 12px;
+    line-height: 1.45;
+  }
+
+  .red-flag-title {
+    color: var(--red);
+    font-weight: 800;
+    margin-bottom: 3px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .bullet-list {
+    padding-left: 16px;
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    line-height: 1.5;
+    margin-top: 4px;
+  }
+  .bullet-list li { margin-bottom: 3px; }
+
+  .citation-tag {
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px dashed var(--border);
+    font-size: 11px;
+    color: var(--text-muted);
+    font-style: italic;
+  }
+
+  /* TAB 5: PROFILE */
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .field.full { grid-column: 1 / -1; }
+
+  .field label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-secondary);
+  }
+
+  .field input, .field select {
+    width: 100%;
+    padding: 9px 10px;
+    border-radius: 11px;
+    border: 1px solid var(--border);
+    background: var(--input-bg);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    outline: none;
+  }
+  .field input:focus, .field select:focus {
+    border-color: var(--accent);
+  }
+
+  .calc-summary {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .calc-pill {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 10px 8px;
+    text-align: center;
+  }
+
+  .calc-pill .k {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+  }
+
+  .calc-pill .v {
+    font-size: 18px;
+    font-weight: 900;
+    margin: 2px 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .calc-pill .s {
+    font-size: 10px;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
+  .zone-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 10px;
+    border-radius: 12px;
+    background: var(--surface-2);
+    margin-bottom: 6px;
+    border-left: 4px solid transparent;
+    font-size: 12px;
+  }
+
+  .zone-left {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .zone-name { font-weight: 800; }
+  .zone-desc { font-size: 10.5px; color: var(--text-secondary); }
+  .zone-range {
+    font-family: var(--font-mono);
+    font-weight: 800;
+    font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Bottom Nav */
+  .bottom-nav {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 78px;
+    padding: 8px 10px 18px;
+    background: var(--nav-bg);
+    backdrop-filter: blur(16px);
+    border-top: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    z-index: 30;
+  }
+
+  .nav-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: inherit;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    cursor: pointer;
+    transition: color 0.15s ease;
+  }
+
+  .nav-btn svg {
+    width: 21px;
+    height: 21px;
+    stroke-width: 2;
+  }
+
+  .nav-btn span {
+    font-size: 10px;
+    font-weight: 700;
+  }
+
+  .nav-btn.active {
+    color: var(--accent);
+  }
+  [data-theme="light"] .nav-btn.active {
+    color: var(--orange);
+  }
+
+  .home-indicator {
+    position: absolute;
+    bottom: 6px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 126px;
+    height: 4px;
+    border-radius: 99px;
+    background: var(--text-muted);
+    opacity: 0.45;
+    z-index: 40;
+    pointer-events: none;
+  }
+
+  /* Slide-Up Sheet / Modal inside iPhone */
+  .sheet-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.62);
+    backdrop-filter: blur(4px);
+    z-index: 50;
+    display: none;
+    align-items: flex-end;
+  }
+  .sheet-backdrop.open { display: flex; animation: fadeBg 0.2s ease; }
+
+  @keyframes fadeBg {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  .sheet {
+    width: 100%;
+    max-height: 82%;
+    background: var(--surface);
+    border-top-left-radius: 26px;
+    border-top-right-radius: 26px;
+    border-top: 1px solid var(--border);
+    padding: 12px 18px 28px;
+    overflow-y: auto;
+    animation: slideUp 0.22s ease;
+  }
+
+  @keyframes slideUp {
+    from { transform: translateY(40px); opacity: 0.6; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+
+  .sheet-handle {
+    width: 40px;
+    height: 4px;
+    border-radius: 99px;
+    background: var(--text-muted);
+    opacity: 0.4;
+    margin: 0 auto 14px;
+  }
+
+  .sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+
+  .close-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 16px;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+  }
+
+  .dual-path-box {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    border-radius: 14px;
+    padding: 12px;
+    margin-bottom: 10px;
+  }
+
+  .dual-path-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px;
+  }
+
+  .section-h {
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-secondary);
+    margin: 12px 0 4px;
+  }
+</style>
+</head>
+<body>
+
+<!-- Presentation Controls Outside iPhone Frame -->
+<div class="stage-bar">
+  <div class="stage-brand">
+    <div class="stage-logo">RC</div>
+    <div>
+      <div class="stage-title">RunCare Mobile Prototype</div>
+      <div class="stage-sub" id="stageSub">iPhone + Aolon Tetra 4 • Bilingual EN / VI</div>
+    </div>
+  </div>
+  <div class="stage-controls">
+    <div class="segmented" role="group" aria-label="Language">
+      <button id="langVI" class="active" onclick="setLang('vi')">Tiếng Việt (VI)</button>
+      <button id="langEN" onclick="setLang('en')">English (EN)</button>
+    </div>
+    <div class="segmented" role="group" aria-label="Theme">
+      <button id="themeDark" class="active" onclick="setTheme('dark')">Dark</button>
+      <button id="themeLight" onclick="setTheme('light')">Light</button>
+    </div>
+  </div>
+</div>
+
+<!-- iPhone Frame -->
+<div class="iphone-bezel">
+  <div class="iphone-screen">
+    <!-- Status Bar -->
+    <div class="status-bar">
+      <span id="clockText">06:30</span>
+      <div class="dynamic-island" onclick="openWatchModal()" style="cursor:pointer" title="Aolon Tetra 4">
+        <span class="island-dot"></span>
+        <span class="island-hr" id="islandHr">64 bpm</span>
+      </div>
+      <div class="status-icons">
+        <span>5G</span>
+        <span>82%</span>
+      </div>
+    </div>
+
+    <!-- Main Scrollable Content -->
+    <div class="app-body">
+
+      <!-- ==================== TAB 1: HOME ==================== -->
+      <section id="tab-home" class="tab-view active">
+        <div class="header-row">
+          <div>
+            <h1 class="page-title" data-i18n="homeGreeting">Chào Minh,</h1>
+            <div class="page-sub" data-i18n="homeSub">Sẵn sàng cho buổi chạy nhẹ hôm nay</div>
+          </div>
+          <button class="watch-pill" onclick="openWatchModal()">
+            <span class="pulse-dot"></span>
+            <span id="watchPillText">Tetra 4 • 64 bpm</span>
+          </button>
+        </div>
+
+        <!-- Weekly Progress Ring -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-label" data-i18n="weeklyGoal">Mục tiêu tuần này</span>
+            <span class="badge badge-green" data-i18n="ruleBadge">80/20 Chuẩn</span>
+          </div>
+          <div class="ring-wrap">
+            <div class="ring-box">
+              <svg width="112" height="112" viewBox="0 0 112 112">
+                <circle cx="56" cy="56" r="46" fill="none" stroke="var(--ring-track)" stroke-width="10"/>
+                <circle cx="56" cy="56" r="46" fill="none" stroke="var(--accent)" stroke-width="10"
+                        stroke-linecap="round" stroke-dasharray="289" stroke-dashoffset="86.7"
+                        transform="rotate(-90 56 56)"/>
+              </svg>
+              <div class="ring-center">
+                <span class="ring-val">24.5</span>
+                <span class="ring-unit">/ 35 km</span>
+              </div>
+            </div>
+            <div class="ring-stats">
+              <div class="stat-line">
+                <span data-i18n="completedLabel">Hoàn thành</span>
+                <strong>70% (4/5 <span data-i18n="runsUnit">buổi</span>)</strong>
+              </div>
+              <div class="stat-line">
+                <span data-i18n="avgPaceLabel">Pace trung bình</span>
+                <strong>5:52 /km</strong>
+              </div>
+              <div class="stat-line">
+                <span data-i18n="intensitySplit">Tỷ lệ cường độ</span>
+                <strong>82% Z1-2 / 18% Z4</strong>
+              </div>
+              <div class="rule-bar" title="80/20 Polarized Training">
+                <div class="rule-easy"></div>
+                <div class="rule-hard"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Today's Recommended Workout -->
+        <div class="card workout-card">
+          <div class="card-header">
+            <span class="card-label" data-i18n="todayCoach">Gợi ý từ Coach hôm nay</span>
+            <span class="badge badge-blue">Zone 2</span>
+          </div>
+          <div class="workout-title" data-i18n="workoutTitle">Chạy nhẹ phục hồi 30 phút</div>
+          <div class="page-sub" data-i18n="workoutDesc">Áp dụng quy tắc 80/20: giữ nhịp tim ở Vùng 2 để tối ưu nền tảng hiếu khí và giảm tải khớp.</div>
+          <div class="workout-meta">
+            <span class="meta-chip">⏱ 30 min</span>
+            <span class="meta-chip" id="homeZ2Chip">❤️ 138–151 bpm</span>
+            <span class="meta-chip" data-i18n="cadenceTarget">👟 174–180 spm</span>
+          </div>
+          <button class="btn btn-primary" onclick="switchTab('run')">
+            <span>▶</span>
+            <span data-i18n="startWorkoutBtn">Bắt đầu bài tập ngay</span>
+          </button>
+        </div>
+
+        <!-- Shoe Mileage Widget -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-label" data-i18n="shoeTracker">Theo dõi giày chạy</span>
+            <span class="badge badge-accent" data-i18n="shoeStatus">Đệm tốt</span>
+          </div>
+          <div class="shoe-row">
+            <div>
+              <div class="shoe-name">Nike Pegasus 41</div>
+              <div class="page-sub" data-i18n="shoeRemain">Còn 290 km trước khi nên thay</div>
+            </div>
+            <div style="text-align:right; font-variant-numeric:tabular-nums;">
+              <strong style="font-size:15px;">310</strong>
+              <span style="font-size:12px; color:var(--text-secondary);">/ 600 km</span>
+            </div>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" style="width: 51.6%;"></div>
+          </div>
+          <div class="stat-line" style="font-size:11px;">
+            <span data-i18n="shoeTip">Khuyến nghị thay giày sau 500–650 km</span>
+            <strong>52%</strong>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: RUN ==================== -->
+      <section id="tab-run" class="tab-view">
+        <div class="header-row">
+          <div>
+            <h1 class="page-title" data-i18n="runHeader">Chạy trực tiếp</h1>
+            <div class="page-sub" id="runStatusSub" data-i18n="runReady">Sẵn sàng • GPS & Tetra 4 đã khóa</div>
+          </div>
+          <button class="watch-pill" onclick="openWatchModal()">
+            <span class="pulse-dot"></span>
+            <span>BLE Live</span>
+          </button>
+        </div>
+
+        <!-- Audio Cue Banner -->
+        <div class="cue-banner">
+          <div class="soundwave" aria-hidden="true">
+            <span></span><span></span><span></span><span></span>
+          </div>
+          <div>
+            <div style="font-size:10px; font-weight:800; text-transform:uppercase; opacity:0.8;" data-i18n="audioCueTitle">Nhắc nhở giọng nói</div>
+            <div class="cue-text" id="audioCueText">Thở nhịp 3:2 • Đáp chân dưới hông</div>
+          </div>
+        </div>
+
+        <!-- Big Distance -->
+        <div class="run-hero">
+          <div class="run-dist" id="runDist">0.00</div>
+          <div class="run-dist-label" data-i18n="distKm">Quãng đường (km)</div>
+        </div>
+
+        <!-- Pace, Duration, Cadence -->
+        <div class="run-grid">
+          <div class="metric-box">
+            <div class="metric-label" data-i18n="paceLabel">Tốc độ (Pace)</div>
+            <div class="metric-val"><span id="runPace">5:45</span><span class="metric-unit">/km</span></div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label" data-i18n="durationLabel">Thời gian</div>
+            <div class="metric-val" id="runTime">00:00</div>
+          </div>
+        </div>
+
+        <!-- Live HR from Aolon Tetra 4 -->
+        <div class="hr-card">
+          <div class="hr-top">
+            <div>
+              <div class="metric-label" style="margin-bottom:2px;">
+                <span data-i18n="liveHrLabel">Nhịp tim • Aolon Tetra 4</span>
+              </div>
+              <div class="hr-main">
+                <span class="hr-bpm" id="runHr">142</span>
+                <span class="metric-unit">bpm</span>
+              </div>
+            </div>
+            <div style="text-align:right;">
+              <span class="badge" id="runZoneBadge" style="background:rgba(34,197,94,0.18); color:#22c55e;">Zone 2 • Aerobic</span>
+              <div style="font-size:11px; color:var(--text-secondary); margin-top:5px;">
+                <span data-i18n="cadenceShort">Guồng chân:</span> <strong id="runCadence">176</strong> spm
+              </div>
+            </div>
+          </div>
+          <div class="zone-segments" id="runZoneBars">
+            <div class="z-seg" style="background:#38bdf8;"></div>
+            <div class="z-seg active" style="background:#22c55e;"></div>
+            <div class="z-seg" style="background:#facc15;"></div>
+            <div class="z-seg" style="background:#fb923c;"></div>
+            <div class="z-seg" style="background:#ff3b5c;"></div>
+          </div>
+        </div>
+
+        <!-- Start / Pause / Reset -->
+        <div class="run-controls">
+          <button class="btn btn-primary" id="runToggleBtn" onclick="toggleRun()">
+            <span id="runToggleIcon">▶</span>
+            <span id="runToggleText" data-i18n="startRun">Bắt đầu chạy</span>
+          </button>
+          <button class="btn btn-secondary" onclick="resetRun()" style="width:88px;" data-i18n="resetBtn">Đặt lại</button>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: ACADEMY ==================== -->
+      <section id="tab-academy" class="tab-view">
+        <div class="header-row">
+          <div>
+            <h1 class="page-title" data-i18n="academyTitle">Học viện Kỹ thuật</h1>
+            <div class="page-sub" data-i18n="academySub">Chuẩn khoa học thể thao ACSM & World Athletics</div>
+          </div>
+        </div>
+
+        <div class="academy-grid" id="academyGrid">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: INJURY HUB ==================== -->
+      <section id="tab-injury" class="tab-view">
+        <div class="header-row">
+          <div>
+            <h1 class="page-title" data-i18n="injuryTitle">Trung tâm Chấn thương</h1>
+            <div class="page-sub" data-i18n="injurySub">Chạm vào vùng đau để xem hướng dẫn BJSM / JOSPT</div>
+          </div>
+        </div>
+
+        <!-- Interactive Body Map -->
+        <div class="card bodymap-card">
+          <div class="bodymap-wrap">
+            <svg viewBox="0 0 220 235" width="220" height="235" aria-label="Interactive Lower Body Map">
+              <!-- Stylized Anatomical Lower Body Silhouette -->
+              <g fill="var(--surface-2)" stroke="var(--text-muted)" stroke-width="1.6" stroke-linejoin="round">
+                <!-- Pelvis / Hips -->
+                <path d="M74,16 L146,16 L154,48 L122,58 L110,46 L98,58 L66,48 Z"/>
+                <!-- Left Thigh & Calf -->
+                <path d="M68,48 L98,56 L95,112 L74,112 Z"/>
+                <path d="M75,116 L94,116 L92,188 L78,188 Z"/>
+                <path d="M78,190 L94,190 L96,210 L62,216 L60,206 L76,198 Z"/>
+                <!-- Right Thigh & Calf -->
+                <path d="M122,56 L152,48 L146,112 L125,112 Z"/>
+                <path d="M126,116 L145,116 L142,188 L128,188 Z"/>
+                <path d="M126,190 L142,190 L144,198 L160,206 L158,216 L124,210 Z"/>
+              </g>
+
+              <!-- Hotspots -->
+              <!-- 1. Knee -->
+              <g class="hotspot selected" id="hs-knee" onclick="selectInjury('knee')">
+                <circle class="outer" cx="84" cy="114" r="14"/>
+                <circle class="inner" cx="84" cy="114" r="5"/>
+              </g>
+              <!-- 2. Shin -->
+              <g class="hotspot" id="hs-shin" onclick="selectInjury('shin')">
+                <circle class="outer" cx="136" cy="150" r="14"/>
+                <circle class="inner" cx="136" cy="150" r="5"/>
+              </g>
+              <!-- 3. Achilles -->
+              <g class="hotspot" id="hs-achilles" onclick="selectInjury('achilles')">
+                <circle class="outer" cx="85" cy="176" r="13"/>
+                <circle class="inner" cx="85" cy="176" r="5"/>
+              </g>
+              <!-- 4. Ankle -->
+              <g class="hotspot" id="hs-ankle" onclick="selectInjury('ankle')">
+                <circle class="outer" cx="135" cy="193" r="13"/>
+                <circle class="inner" cx="135" cy="193" r="5"/>
+              </g>
+              <!-- 5. Plantar -->
+              <g class="hotspot" id="hs-plantar" onclick="selectInjury('plantar')">
+                <circle class="outer" cx="148" cy="213" r="13"/>
+                <circle class="inner" cx="148" cy="213" r="5"/>
+              </g>
+            </svg>
+          </div>
+          <div class="hotspot-chips" id="injuryChips"></div>
+        </div>
+
+        <!-- Injury Detail Panel -->
+        <div class="card" id="injuryDetailCard">
+          <!-- Populated dynamically -->
+        </div>
+      </section>
+
+      <!-- ==================== TAB 5: PROFILE ==================== -->
+      <section id="tab-profile" class="tab-view">
+        <div class="header-row">
+          <div>
+            <h1 class="page-title" data-i18n="profileTitle">Hồ sơ & Chỉ số</h1>
+            <div class="page-sub" data-i18n="profileSub">Tự động tính BMI, BMR, Tanaka & Karvonen</div>
+          </div>
+          <button class="btn btn-secondary" style="padding:7px 11px; font-size:11.5px;" onclick="openWatchModal()" data-i18n="watchSetupBtn">
+            ⌚ Cài đặt Tetra 4
+          </button>
+        </div>
+
+        <!-- Editable Inputs -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-label" data-i18n="biometricsTitle">Thông số cơ thể (Chỉnh trực tiếp)</span>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label for="inWeight" data-i18n="weightLabel">Cân nặng (kg)</label>
+              <input id="inWeight" type="number" min="30" max="200" step="0.5" value="68" oninput="recalcProfile()">
+            </div>
+            <div class="field">
+              <label for="inHeight" data-i18n="heightLabel">Chiều cao (cm)</label>
+              <input id="inHeight" type="number" min="120" max="230" value="172" oninput="recalcProfile()">
+            </div>
+            <div class="field">
+              <label for="inAge" data-i18n="ageLabel">Tuổi</label>
+              <input id="inAge" type="number" min="14" max="90" value="28" oninput="recalcProfile()">
+            </div>
+            <div class="field">
+              <label for="inRhr" data-i18n="rhrLabel">Nhịp tim nghỉ (bpm)</label>
+              <input id="inRhr" type="number" min="35" max="110" value="58" oninput="recalcProfile()">
+            </div>
+            <div class="field full">
+              <label for="inGender" data-i18n="genderLabel">Giới tính</label>
+              <select id="inGender" onchange="recalcProfile()">
+                <option value="male" data-i18n="maleOpt">Nam</option>
+                <option value="female" data-i18n="femaleOpt">Nữ</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Calculated Metrics -->
+        <div class="calc-summary">
+          <div class="calc-pill">
+            <div class="k">BMI</div>
+            <div class="v" id="outBmi">23.0</div>
+            <div class="s" id="outBmiCat">Bình thường</div>
+          </div>
+          <div class="calc-pill">
+            <div class="k">BMR</div>
+            <div class="v" id="outBmr">1620</div>
+            <div class="s">kcal / <span data-i18n="dayUnit">ngày</span></div>
+          </div>
+          <div class="calc-pill">
+            <div class="k">HRmax</div>
+            <div class="v" id="outHrMax">188</div>
+            <div class="s">Tanaka</div>
+          </div>
+        </div>
+
+        <!-- 5 Karvonen HR Zones -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-label" data-i18n="karvonenTitle">5 Vùng nhịp tim Karvonen (HRR)</span>
+            <span class="badge badge-accent" id="outHrr">HRR: 130</span>
+          </div>
+          <div id="karvonenList"></div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav" aria-label="Main Navigation">
+      <button class="nav-btn active" id="nav-home" onclick="switchTab('home')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1v-9.5z"/></svg>
+        <span data-i18n="navHome">Tổng quan</span>
+      </button>
+      <button class="nav-btn" id="nav-run" onclick="switchTab('run')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="9"/><polygon points="10,8.5 16,12 10,15.5" fill="currentColor" stroke="none"/></svg>
+        <span data-i18n="navRun">Chạy bộ</span>
+      </button>
+      <button class="nav-btn" id="nav-academy" onclick="switchTab('academy')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        <span data-i18n="navAcademy">Kỹ thuật</span>
+      </button>
+      <button class="nav-btn" id="nav-injury" onclick="switchTab('injury')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 21s-7-4.35-7-10a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 5.65-7 10-7 10z" transform="scale(0.85) translate(2,2)"/><path d="M12 8v6M9 11h6"/></svg>
+        <span data-i18n="navInjury">Chấn thương</span>
+      </button>
+      <button class="nav-btn" id="nav-profile" onclick="switchTab('profile')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>
+        <span data-i18n="navProfile">Hồ sơ</span>
+      </button>
+    </nav>
+
+    <div class="home-indicator"></div>
+
+    <!-- Academy Detail Sheet -->
+    <div class="sheet-backdrop" id="academySheet" onclick="closeBackdrop(event, 'academySheet')">
+      <div class="sheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-head">
+          <h2 id="sheetTechTitle" style="font-size:18px; font-weight:800;"></h2>
+          <button class="close-btn" onclick="closeSheet('academySheet')">×</button>
+        </div>
+        <div id="sheetTechBody"></div>
+      </div>
+    </div>
+
+    <!-- Aolon Tetra 4 Setup Modal -->
+    <div class="sheet-backdrop" id="watchModal" onclick="closeBackdrop(event, 'watchModal')">
+      <div class="sheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-head">
+          <div>
+            <h2 style="font-size:18px; font-weight:800;">Aolon Tetra 4</h2>
+            <div class="page-sub" data-i18n="watchModalSub">Kiến trúc Dual-Path BLE + Apple HealthKit</div>
+          </div>
+          <button class="close-btn" onclick="closeSheet('watchModal')">×</button>
+        </div>
+
+        <div class="dual-path-box">
+          <div class="dual-path-top">
+            <strong style="font-size:13px;" data-i18n="pathATitle">Luồng A • Direct BLE HR Broadcast</strong>
+            <span class="badge badge-green" data-i18n="connectedStatus">Đã kết nối</span>
+          </div>
+          <div class="page-sub">
+            <span data-i18n="pathADescPrefix">Bluetooth 5.3 • Nhịp tim trực tiếp:</span>
+            <strong id="modalLiveHr">64 bpm</strong>
+            <span data-i18n="pathADescSuffix">• Pin 82% • Độ trễ &lt; 1s.</span>
+          </div>
+        </div>
+
+        <div class="dual-path-box">
+          <div class="dual-path-top">
+            <strong style="font-size:13px;" data-i18n="pathBTitle">Luồng B • Apple HealthKit Sync</strong>
+            <span class="badge badge-blue" data-i18n="syncedStatus">Đã đồng bộ</span>
+          </div>
+          <div class="page-sub" data-i18n="pathBDesc">
+            Tự động đồng bộ lịch sử nhịp tim nghỉ (RHR), giấc ngủ và quãng đường qua Apple Health (cập nhật 2 phút trước).
+          </div>
+        </div>
+
+        <div class="section-h" data-i18n="setupGuideTitle">Hướng dẫn bật phát nhịp tim trên Tetra 4</div>
+        <ul class="bullet-list" id="watchStepsList"></ul>
+
+        <button class="btn btn-primary" style="margin-top:14px;" onclick="closeSheet('watchModal')" data-i18n="doneBtn">Hoàn tất</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  /* ==================== STATE ==================== */
+  let lang = 'vi';
+  let currentTab = 'home';
+  let selectedInjury = 'knee';
+  let currentZones = [];
+  let isRunning = false;
+  let runInterval = null;
+  let elapsedSec = 0;
+  let distanceKm = 0;
+  let liveHr = 142;
+  let liveCadence = 176;
+  let cueIndex = 0;
+
+  /* ==================== I18N DICTIONARY ==================== */
+  const I18N = {
+    vi: {
+      homeGreeting: 'Chào Minh,',
+      homeSub: 'Sẵn sàng cho buổi chạy nhẹ hôm nay',
+      weeklyGoal: 'Mục tiêu tuần này',
+      ruleBadge: '80/20 Chuẩn',
+      completedLabel: 'Hoàn thành',
+      runsUnit: 'buổi',
+      avgPaceLabel: 'Pace trung bình',
+      intensitySplit: 'Tỷ lệ cường độ',
+      todayCoach: 'Gợi ý từ Coach hôm nay',
+      workoutTitle: 'Chạy nhẹ phục hồi 30 phút',
+      workoutDesc: 'Áp dụng quy tắc 80/20: giữ nhịp tim ở Vùng 2 để tối ưu nền tảng hiếu khí và giảm tải khớp.',
+      cadenceTarget: '👟 174–180 spm',
+      startWorkoutBtn: 'Bắt đầu bài tập ngay',
+      shoeTracker: 'Theo dõi giày chạy',
+      shoeStatus: 'Đệm tốt',
+      shoeRemain: 'Còn 290 km trước khi nên thay',
+      shoeTip: 'Khuyến nghị thay giày sau 500–650 km',
+      runHeader: 'Chạy trực tiếp',
+      runReady: 'Sẵn sàng • GPS & Tetra 4 đã khóa',
+      runActive: 'Đang chạy • Ghi nhận nhịp tim BLE',
+      runPaused: 'Tạm dừng • Nhấn Tiếp tục để chạy',
+      audioCueTitle: 'Nhắc nhở giọng nói',
+      distKm: 'Quãng đường (km)',
+      paceLabel: 'Tốc độ (Pace)',
+      durationLabel: 'Thời gian',
+      liveHrLabel: 'Nhịp tim • Aolon Tetra 4',
+      cadenceShort: 'Guồng chân:',
+      startRun: 'Bắt đầu chạy',
+      pauseRun: 'Tạm dừng',
+      resumeRun: 'Tiếp tục',
+      resetBtn: 'Đặt lại',
+      academyTitle: 'Học viện Kỹ thuật',
+      academySub: 'Chuẩn khoa học thể thao ACSM & World Athletics',
+      injuryTitle: 'Trung tâm Chấn thương',
+      injurySub: 'Chạm vào vùng đau để xem hướng dẫn BJSM / JOSPT',
+      profileTitle: 'Hồ sơ & Chỉ số',
+      profileSub: 'Tự động tính BMI, BMR, Tanaka & Karvonen',
+      watchSetupBtn: '⌚ Cài đặt Tetra 4',
+      biometricsTitle: 'Thông số cơ thể (Chỉnh trực tiếp)',
+      weightLabel: 'Cân nặng (kg)',
+      heightLabel: 'Chiều cao (cm)',
+      ageLabel: 'Tuổi',
+      rhrLabel: 'Nhịp tim nghỉ (bpm)',
+      genderLabel: 'Giới tính',
+      maleOpt: 'Nam',
+      femaleOpt: 'Nữ',
+      dayUnit: 'ngày',
+      karvonenTitle: '5 Vùng nhịp tim Karvonen (HRR)',
+      navHome: 'Tổng quan',
+      navRun: 'Chạy bộ',
+      navAcademy: 'Kỹ thuật',
+      navInjury: 'Chấn thương',
+      navProfile: 'Hồ sơ',
+      watchModalSub: 'Kiến trúc Dual-Path BLE + Apple HealthKit',
+      pathATitle: 'Luồng A • Direct BLE HR Broadcast',
+      connectedStatus: 'Đã kết nối',
+      pathADescPrefix: 'Bluetooth 5.3 • Nhịp tim trực tiếp:',
+      pathADescSuffix: '• Pin 82% • Độ trễ < 1s.',
+      pathBTitle: 'Luồng B • Apple HealthKit Sync',
+      syncedStatus: 'Đã đồng bộ',
+      pathBDesc: 'Tự động đồng bộ lịch sử nhịp tim nghỉ (RHR), giấc ngủ và quãng đường qua Apple Health (cập nhật 2 phút trước).',
+      setupGuideTitle: 'Hướng dẫn bật phát nhịp tim trên Tetra 4',
+      doneBtn: 'Hoàn tất',
+      causesTitle: 'Nguyên nhân phổ biến',
+      preventionTitle: 'Bài tập phòng ngừa & phục hồi',
+      redFlagTitle: 'CẢNH BÁO CỜ ĐỎ — Dừng chạy & khám bác sĩ nếu:',
+      keyCuesTitle: 'Điểm mấu chốt kỹ thuật',
+      mistakeTitle: 'Lỗi thường gặp cần tránh',
+      drillTitle: 'Bài tập bổ trợ gợi ý',
+      bmiUnder: 'Thiếu cân',
+      bmiNormal: 'Bình thường',
+      bmiOver: 'Thừa cân',
+      bmiObese: 'Béo phì',
+      watchSteps: [
+        'Mở Aolon Tetra 4 → Cài đặt → Nhịp tim → Bật "Phát sóng BLE (HR Broadcast)".',
+        'Trong iPhone, cấp quyền Bluetooth & Apple Health (Đọc/Ghi Nhịp tim, Workout).',
+        'Giữ đồng hồ ôm sát cổ tay trên xương trụ 1–2 cm khi chạy để cảm biến quang học chính xác.'
+      ],
+      audioCues: [
+        'Thở nhịp 3:2 • Đáp chân dưới hông',
+        'Thả lỏng vai • Giữ khuỷu tay vuông góc 90°',
+        'Nhịp tim ổn định Vùng 2 • Duy trì bước ngắn nhẹ',
+        'Mắt nhìn thẳng 15m phía trước • Thân người đổ nhẹ từ cổ chân'
+      ]
+    },
+    en: {
+      homeGreeting: 'Hi Minh,',
+      homeSub: 'Ready for your easy aerobic run today',
+      weeklyGoal: 'Weekly Goal',
+      ruleBadge: '80/20 On Track',
+      completedLabel: 'Completed',
+      runsUnit: 'runs',
+      avgPaceLabel: 'Avg Pace',
+      intensitySplit: 'Intensity Split',
+      todayCoach: "Today's Coach Workout",
+      workoutTitle: 'Easy Recovery Run • 30 min',
+      workoutDesc: '80/20 Polarized Rule: keep heart rate in Zone 2 to build aerobic base while minimizing joint load.',
+      cadenceTarget: '👟 174–180 spm',
+      startWorkoutBtn: 'Start Workout Now',
+      shoeTracker: 'Shoe Mileage Tracker',
+      shoeStatus: 'Healthy',
+      shoeRemain: '290 km remaining before replacement',
+      shoeTip: 'Recommended replacement at 500–650 km',
+      runHeader: 'Live Run',
+      runReady: 'Ready • GPS & Tetra 4 locked',
+      runActive: 'Recording • Live BLE Heart Rate',
+      runPaused: 'Paused • Tap Resume to continue',
+      audioCueTitle: 'Audio Coach Cue',
+      distKm: 'Distance (km)',
+      paceLabel: 'Current Pace',
+      durationLabel: 'Duration',
+      liveHrLabel: 'Heart Rate • Aolon Tetra 4',
+      cadenceShort: 'Cadence:',
+      startRun: 'Start Run',
+      pauseRun: 'Pause',
+      resumeRun: 'Resume',
+      resetBtn: 'Reset',
+      academyTitle: 'Form Academy',
+      academySub: 'Evidence-based ACSM & World Athletics guides',
+      injuryTitle: 'Injury Prevention Hub',
+      injurySub: 'Tap a hotspot for BJSM / JOSPT guidance',
+      profileTitle: 'Profile & Metrics',
+      profileSub: 'Live BMI, BMR, Tanaka & Karvonen calculator',
+      watchSetupBtn: '⌚ Tetra 4 Setup',
+      biometricsTitle: 'Biometrics (Live Editable)',
+      weightLabel: 'Weight (kg)',
+      heightLabel: 'Height (cm)',
+      ageLabel: 'Age',
+      rhrLabel: 'Resting HR (bpm)',
+      genderLabel: 'Gender',
+      maleOpt: 'Male',
+      femaleOpt: 'Female',
+      dayUnit: 'day',
+      karvonenTitle: '5 Karvonen HR Zones (HRR)',
+      navHome: 'Home',
+      navRun: 'Run',
+      navAcademy: 'Academy',
+      navInjury: 'Injury',
+      navProfile: 'Profile',
+      watchModalSub: 'Dual-Path BLE + Apple HealthKit Architecture',
+      pathATitle: 'Path A • Direct BLE HR Broadcast',
+      connectedStatus: 'Connected',
+      pathADescPrefix: 'Bluetooth 5.3 • Live HR:',
+      pathADescSuffix: '• Battery 82% • Latency < 1s.',
+      pathBTitle: 'Path B • Apple HealthKit Sync',
+      syncedStatus: 'Synced',
+      pathBDesc: 'Auto-syncs resting heart rate (RHR), sleep, and workouts via Apple HealthKit (updated 2 min ago).',
+      setupGuideTitle: 'Aolon Tetra 4 HR Broadcast Setup',
+      doneBtn: 'Done',
+      causesTitle: 'Common Causes',
+      preventionTitle: 'Prevention & Strength Exercises',
+      redFlagTitle: 'RED FLAG WARNING — Stop & consult a clinician if:',
+      keyCuesTitle: 'Key Biomechanical Cues',
+      mistakeTitle: 'Common Mistake to Avoid',
+      drillTitle: 'Recommended Drill',
+      bmiUnder: 'Underweight',
+      bmiNormal: 'Normal',
+      bmiOver: 'Overweight',
+      bmiObese: 'Obese',
+      watchSteps: [
+        'On Aolon Tetra 4: Settings → Heart Rate → Enable "BLE HR Broadcast".',
+        'On iPhone: Allow Bluetooth & Apple HealthKit permissions (Heart Rate & Workouts).',
+        'Wear the watch snugly 1–2 cm above the wrist bone for clean optical PPG readings.'
+      ],
+      audioCues: [
+        '3:2 Rhythmic Breathing • Land feet under hips',
+        'Relax shoulders • Keep elbows bent at 90°',
+        'Heart rate steady in Zone 2 • Short, light strides',
+        'Gaze 15m ahead • Lean gently from the ankles'
+      ]
+    }
+  };
+
+  /* ==================== ACADEMY DATA ==================== */
+  const ACADEMY_ITEMS = [
+    {
+      id: 'posture',
+      icon: '🧍',
+      color: 'var(--blue-soft)',
+      vi: {
+        title: 'Tư thế chạy chuẩn',
+        sub: 'Thẳng trục, đổ nhẹ từ cổ chân',
+        cues: ['Giữ đầu thẳng, mắt nhìn phía trước 15–20m.', 'Nghiêng nhẹ toàn thân 2–5° từ cổ chân (không gập hông).', 'Siết nhẹ cơ lõi (core) và thả lỏng vai khỏi tai.'],
+        mistake: 'Cúi đầu nhìn mũi giày hoặc gập người ở thắt lưng gây nén phổi và đau lưng dưới.',
+        drill: 'Wall Lean Drill: đứng cách tường 1 bước, đổ thẳng người từ mắt cá chân để cảm nhận trọng lực.',
+        citation: 'Nguồn: World Athletics Coaching Manual & ACSM Guidelines for Exercise Testing and Prescription.'
+      },
+      en: {
+        title: 'Running Posture',
+        sub: 'Tall spine, slight ankle lean',
+        cues: ['Keep head neutral, gaze 15–20m ahead.', 'Lean 2–5° forward from the ankles, not the waist.', 'Engage core lightly and drop shoulders away from ears.'],
+        mistake: 'Looking down at shoes or hinging at the hips, restricting diaphragm expansion.',
+        drill: 'Wall Lean Drill: stand arm-length from a wall and lean forward from ankles as one straight unit.',
+        citation: 'Source: World Athletics Coaching Manual & ACSM Guidelines for Exercise Testing and Prescription.'
+      }
+    },
+    {
+      id: 'arms',
+      icon: '💪',
+      color: 'var(--orange-soft)',
+      vi: {
+        title: 'Đánh tay góc 90°',
+        sub: 'Chuyển động trước-sau nhịp nhàng',
+        cues: ['Gập khuỷu tay khoảng 85°–95°, bàn tay nắm hờ như cầm lát khoai tây.', 'Đánh tay thẳng theo trục trước-sau, không vắt ngang giữa ngực.', 'Biên độ tay đồng bộ với tần suất bước chân.'],
+        mistake: 'Vung tay chéo qua đường giữa cơ thể làm xoắn thân và hao phí năng lượng.',
+        drill: 'Seated Arm Swing: ngồi duỗi chân trên sàn, đánh tay 30 giây giữ góc khuỷu 90° ổn định.',
+        citation: 'Nguồn: World Athletics Biomechanics Report (2022) & ACSM Running Form Consensus.'
+      },
+      en: {
+        title: '90° Arm Swing',
+        sub: 'Front-to-back drive, relaxed hands',
+        cues: ['Bend elbows around 85°–95° with softly cupped hands.', 'Drive elbows straight back without crossing the midline.', 'Sync arm rhythm to drive leg turnover on hills.'],
+        mistake: 'Crossing hands over the chest creates excessive torso rotation and wasted energy.',
+        drill: 'Seated Arm Swing: sit tall on the floor and practice 30s of crisp 90° swings.',
+        citation: 'Source: World Athletics Biomechanics Report (2022) & ACSM Running Form Consensus.'
+      }
+    },
+    {
+      id: 'cadence',
+      icon: '👟',
+      color: 'var(--green-soft)',
+      vi: {
+        title: 'Đáp chân & Guồng chân',
+        sub: '170–180 spm • Dưới trọng tâm',
+        cues: ['Đáp chân ngay bên dưới hông để triệt tiêu lực phanh (braking force).', 'Tăng nhẹ guồng chân thêm 5–7% nếu đang dưới 165 spm.', 'Tiếp đất êm, giảm tiếng ồn bàn chân chạm đường.'],
+        mistake: 'Sải bước quá dài (overstriding) đáp gót xa phía trước gối làm tăng lực xung kích lên đầu gối.',
+        drill: 'Metronome 176 spm: chạy 3 phút theo nhịp máy đếm bước để cơ thể ghi nhớ tần suất.',
+        citation: 'Nguồn: Heiderscheit et al. (MSSE / ACSM) — Effects of Step Rate Manipulation on Joint Mechanics.'
+      },
+      en: {
+        title: 'Footstrike & Cadence',
+        sub: '170–180 spm • Land under hips',
+        cues: ['Land with your foot directly beneath your center of mass.', 'Aim for a 5–7% cadence increase if currently below 165 spm.', 'Focus on quiet, soft ground contact.'],
+        mistake: 'Overstriding with an extended knee multiplies impact forces on the patellofemoral joint.',
+        drill: 'Metronome 176 spm: run 3 minutes matching a gentle cadence beat.',
+        citation: 'Source: Heiderscheit et al. (MSSE / ACSM) — Effects of Step Rate Manipulation on Joint Mechanics.'
+      }
+    },
+    {
+      id: 'breathing',
+      icon: '🌬️',
+      color: 'var(--accent-soft)',
+      vi: {
+        title: 'Hít thở nhịp 3:2 / 2:1',
+        sub: 'Thở bụng sâu, chống xóc hông',
+        cues: ['Chạy nhẹ (Z1–Z2): hít vào 3 bước, thở ra 2 bước (nhịp lẻ 3:2).', 'Chạy nhanh/Tempo (Z4): chuyển sang nhịp 2:1 (hít 2, thở 1).', 'Ưu tiên thở cơ hoành (bụng phồng khi hít) thay vì thở nông ngực.'],
+        mistake: 'Thở nhịp chẵn (2:2) khiến lực tiếp đất luôn rơi vào cùng một bên chân khi thở ra, dễ gây xóc hông.',
+        drill: 'Belly Breathing Walk: đi bộ 2 phút đếm thầm "Hít 1-2-3, Thở 1-2" trước khi chạy.',
+        citation: 'Nguồn: Coates & Kowalchik (Running on Air) & ACSM Respiratory Mechanics in Endurance Running.'
+      },
+      en: {
+        title: 'Rhythmic Breathing 3:2',
+        sub: 'Diaphragmatic, odd-step cadence',
+        cues: ['Easy runs (Z1–Z2): inhale for 3 steps, exhale for 2 steps.', 'Tempo/Threshold (Z4): shift to 2:1 pattern (2 in, 1 out).', 'Breathe deeply from the diaphragm rather than shallow chest breaths.'],
+        mistake: 'Even 2:2 patterns repeatedly load the same leg on exhale, increasing side-stitch risk.',
+        drill: 'Belly Breathing Walk: walk 2 minutes counting "In 1-2-3, Out 1-2" before accelerating.',
+        citation: 'Source: ACSM Respiratory Mechanics in Endurance Running & World Athletics Endurance Guide.'
+      }
+    },
+    {
+      id: 'warmup',
+      icon: '🔥',
+      color: 'var(--red-soft)',
+      vi: {
+        title: 'Khởi động động',
+        sub: '5–8 phút trước khi chạy',
+        cues: ['Đi bộ nhanh / chạy chậm 2 phút làm ấm thân nhiệt.', 'Đá lăng chân trước-sau và ngang (10 lần/bên).', 'Nâng cao đùi (A-skips), gót chạm mông và xoay cổ chân.'],
+        mistake: 'Giãn cơ tĩnh (static stretching) quá lâu trước chạy làm giảm độ đàn hồi gân cơ.',
+        drill: 'Chuỗi 5 động tác: Leg Swings → Walking Lunges → High Knees → Butt Kicks → Calf Raises.',
+        citation: 'Nguồn: ACSM Position Stand on Warm-Up & Flexibility for Runners.'
+      },
+      en: {
+        title: 'Dynamic Warm-up',
+        sub: '5–8 min pre-run activation',
+        cues: ['Start with 2 min brisk walk or very easy jog.', 'Perform front-to-back & lateral leg swings (10/side).', 'Finish with A-skips, butt kicks, and ankle circles.'],
+        mistake: 'Holding long static stretches before running temporarily reduces tendon stiffness and power.',
+        drill: '5-Move Flow: Leg Swings → Walking Lunges → High Knees → Butt Kicks → Calf Raises.',
+        citation: 'Source: ACSM Position Stand on Warm-Up & Flexibility for Runners.'
+      }
+    },
+    {
+      id: 'cooldown',
+      icon: '🧘',
+      color: 'var(--blue-soft)',
+      vi: {
+        title: 'Giãn cơ sau chạy',
+        sub: 'Hạ nhịp tim & giãn cơ tĩnh',
+        cues: ['Đi bộ thả lỏng 3–5 phút đến khi nhịp tim về dưới 110 bpm.', 'Giữ mỗi động tác giãn cơ tĩnh 25–30 giây (đùi trước, gân kheo, bắp chân, hông).', 'Bù nước & điện giải trong vòng 30 phút sau buổi chạy.'],
+        mistake: 'Dừng đột ngột ngay sau khi chạy nhanh dễ gây chóng mặt do dồn máu chi dưới.',
+        drill: 'Chuỗi 4 nhóm cơ: Standing Quad → Hamstring Hinge → Wall Calf Stretch → Figure-4 Glute.',
+        citation: 'Nguồn: ACSM Recovery Guidelines & World Athletics Athlete Health Handbook.'
+      },
+      en: {
+        title: 'Post-Run Cool-down',
+        sub: 'HR recovery & static stretching',
+        cues: ['Walk 3–5 minutes until heart rate drops below 110 bpm.', 'Hold static stretches 25–30s each (quads, hamstrings, calves, hips).', 'Rehydrate with water and electrolytes within 30 minutes.'],
+        mistake: 'Stopping abruptly after high-intensity running can cause blood pooling and dizziness.',
+        drill: '4-Muscle Routine: Standing Quad → Hamstring Hinge → Wall Calf Stretch → Figure-4 Glute.',
+        citation: 'Source: ACSM Recovery Guidelines & World Athletics Athlete Health Handbook.'
+      }
+    }
+  ];
+
+  /* ==================== INJURY DATA ==================== */
+  const INJURIES = {
+    knee: {
+      vi: {
+        chip: 'Đầu gối',
+        name: 'Hội chứng đau bánh chè (Runner’s Knee / PFPS)',
+        causes: ['Tăng đột ngột quãng đường tuần (>10%) hoặc chạy xuống dốc nhiều.', 'Cơ mông nhỡ (glute medius) và cơ đùi trước yếu làm lệch trục gối.', 'Sải bước quá dài (overstriding) gây lực nén lớn lên khớp bánh chè.'],
+        prevention: ['Clamshells & Monster Walks với dây kháng lực (3 hiệp × 15 lần).', 'Single-leg Squat nông kiểm soát trục gối thẳng mũi chân.', 'Tăng nhẹ guồng chân thêm 5% khi chạy.'],
+        redFlag: 'Gối sưng nóng rõ rệt, kẹt khớp không duỗi thẳng được, hoặc đau nhói khi đi bộ cầu thang.',
+        citation: 'Nguồn: BJSM Consensus Statement on Patellofemoral Pain (2018) & JOSPT Clinical Practice Guidelines.'
+      },
+      en: {
+        chip: 'Knee',
+        name: "Patellofemoral Pain (Runner's Knee / PFPS)",
+        causes: ['Sudden weekly mileage spikes (>10%) or excessive downhill running.', 'Weak hip abductors (glute medius) and quadriceps altering patellar tracking.', 'Overstriding increasing patellofemoral joint stress.'],
+        prevention: ['Banded Clamshells & Monster Walks (3 × 15 reps).', 'Controlled mini single-leg squats keeping knee aligned over 2nd toe.', 'Increase running cadence by ~5%.'],
+        redFlag: 'Visible joint swelling/warmth, mechanical locking, giving way, or sharp pain during normal walking.',
+        citation: 'Source: BJSM Consensus Statement on Patellofemoral Pain (2018) & JOSPT Clinical Practice Guidelines.'
+      }
+    },
+    shin: {
+      vi: {
+        chip: 'Xương ống đồng',
+        name: 'Đau xương ống đồng (Shin Splints / MTSS)',
+        causes: ['Tăng khối lượng chạy nhanh trên mặt đường cứng (bê tông).', 'Giày chạy đã mòn đệm (>600 km) hoặc cơ bắp chân/cẳng chân yếu.', 'Bàn chân bẹt đổ trong quá mức thiếu kiểm soát.'],
+        prevention: ['Tibialis Raises (nhấc mũi chân dựa tường, 3 × 20 lần).', 'Seated Soleus Calf Raises tăng sức bền cơ dép.', 'Chuyển 1–2 buổi sang mặt đường mềm hoặc đạp xe thay thế.'],
+        redFlag: 'Đau khu trú đúng 1 điểm nhói trên xương chày (nguy cơ gãy xương do mỏi) hoặc đau cả khi nghỉ ngơi ban đêm.',
+        citation: 'Nguồn: BJSM Medial Tibial Stress Syndrome Review & JOSPT Bone Stress Injury Guidelines.'
+      },
+      en: {
+        chip: 'Shin',
+        name: 'Medial Tibial Stress Syndrome (Shin Splints)',
+        causes: ['Rapid volume ramp-up on hard concrete surfaces.', 'Worn-out shoe cushioning (>600 km) or weak calf/tibialis muscles.', 'Excessive foot pronation without intrinsic foot strength.'],
+        prevention: ['Wall Tibialis Raises (3 × 20 reps).', 'Seated Soleus Calf Raises to build shock-absorption capacity.', 'Temporarily swap 1–2 sessions to softer surfaces or cycling.'],
+        redFlag: 'Pinpoint bone tenderness (<5 cm), pain hopping on one leg, or aching at rest/night (stress fracture risk).',
+        citation: 'Source: BJSM Medial Tibial Stress Syndrome Review & JOSPT Bone Stress Injury Guidelines.'
+      }
+    },
+    achilles: {
+      vi: {
+        chip: 'Gân Achilles',
+        name: 'Viêm/Thoái hóa gân Achilles (Achilles Tendinopathy)',
+        causes: ['Chạy biến tốc/leo dốc đột ngột hoặc chuyển sang giày drop thấp quá nhanh.', 'Cơ bắp chân căng cứng, giảm biên độ gập cổ chân.', 'Không đủ thời gian phục hồi giữa các buổi chạy cường độ cao.'],
+        prevention: ['Alfredson Eccentric Heel Drops (hạ gót chậm 3 giây trên bậc thang).', 'Isometric Calf Holds (giữ nhón gót 45 giây × 4 hiệp) giúp giảm đau gân.', 'Tránh kéo giãn mạnh gân khi đang đau cấp.'],
+        redFlag: 'Nghe tiếng "pốp" đột ngột như bị đá sau gót, mất khả năng nhón chân, hoặc sưng bầm tím gân.',
+        citation: 'Nguồn: JOSPT Achilles Pain, Stiffness, and Muscle Power Deficits Clinical Practice Guidelines (2018).'
+      },
+      en: {
+        chip: 'Achilles',
+        name: 'Achilles Tendinopathy',
+        causes: ['Sudden hill/speed work or rapid transition to zero/low-drop shoes.', 'Tight calves and limited ankle dorsiflexion.', 'Insufficient recovery between high-load running sessions.'],
+        prevention: ['Alfredson Eccentric Heel Drops (3-second slow lowering on a step).', 'Isometric Calf Holds (4 × 45s) for analgesic tendon loading.', 'Avoid aggressive passive stretching during acute flare-ups.'],
+        redFlag: 'Sudden audible "pop", inability to perform a single-leg heel raise, or bruising/swelling.',
+        citation: 'Source: JOSPT Achilles Pain, Stiffness, and Muscle Power Deficits Clinical Practice Guidelines (2018).'
+      }
+    },
+    ankle: {
+      vi: {
+        chip: 'Mắt cá',
+        name: 'Bong gân cổ chân ngoài (Lateral Ankle Sprain)',
+        causes: ['Lật sơ mi cổ chân khi chạy đường gồ ghề, trail hoặc thiếu ánh sáng.', 'Cảm thụ bản thể (proprioception) cổ chân kém sau chấn thương cũ.', 'Cơ mác bên ngoài cẳng chân yếu.'],
+        prevention: ['Đứng thăng bằng 1 chân (mở mắt → nhắm mắt, 3 × 30 giây).', 'Tập kéo dây kháng lực cổ chân 4 hướng (Eversion/Inversion).', 'Khởi động kỹ cổ chân trước khi chạy đường mòn.'],
+        redFlag: 'Không thể bước 4 bước chịu lực, đau nhói trực tiếp trên mắt cá xương (quy tắc Ottawa Ankle Rules).',
+        citation: 'Nguồn: BJSM Consensus Statement on Lateral Ankle Sprains (2018) & JOSPT Ankle Stability Guidelines.'
+      },
+      en: {
+        chip: 'Ankle',
+        name: 'Lateral Ankle Sprain',
+        causes: ['Inversion roll on uneven roads, curbs, or trail terrain.', 'Impaired ankle proprioception from previous sprains.', 'Weak peroneal stabilizing muscles.'],
+        prevention: ['Single-leg balance drills (eyes open → eyes closed, 3 × 30s).', '4-way resistance band ankle strengthening (focus on eversion).', 'Controlled ankle mobility warm-up before uneven routes.'],
+        redFlag: 'Inability to bear weight for 4 steps or bony tenderness over malleoli (Ottawa Ankle Rules).',
+        citation: 'Source: BJSM Consensus Statement on Lateral Ankle Sprains (2018) & JOSPT Ankle Stability Guidelines.'
+      }
+    },
+    plantar: {
+      vi: {
+        chip: 'Lòng bàn chân',
+        name: 'Viêm cân gan chân (Plantar Fasciitis)',
+        causes: ['Đau nhói gót chân ở những bước đầu tiên buổi sáng thức dậy.', 'Cơ nội tại bàn chân và bắp chân yếu, chịu tải kéo dài.', 'Đi giày đế quá cứng hoặc đứng lâu cả ngày trước buổi chạy.'],
+        prevention: ['Rathleff High-Load Heel Raises (nhón gót kê khăn dưới ngón chân cái).', 'Towel Scrunches (cuộn khăn bằng ngón chân) tăng sức mạnh vòm chân.', 'Lăn bóng mềm nhẹ nhàng dọc gan bàn chân 2 phút.'],
+        redFlag: 'Tê bì lan xuống ngón chân (nguy cơ chèn ép thần kinh), sưng đỏ gót, hoặc đau nặng không giảm sau 2 tuần nghỉ.',
+        citation: 'Nguồn: JOSPT Heel Pain — Plantar Fasciitis Revision (2023) & BJSM Foot Core Paradigm.'
+      },
+      en: {
+        chip: 'Plantar',
+        name: 'Plantar Fasciitis (Heel Pain)',
+        causes: ['Sharp first-step morning heel pain after rest.', 'Overload of the plantar fascia combined with tight calves.', 'Weak intrinsic foot muscles or prolonged standing in unsupportive footwear.'],
+        prevention: ['Rathleff High-Load Heel Raises (towel rolled under big toe).', 'Towel Scrunches & Short-Foot exercises for arch strength.', 'Gentle ball rolling along the arch for 2 minutes.'],
+        redFlag: 'Numbness/tingling radiating into toes (nerve entrapment), visible redness, or pain unresponsive to 2 weeks of unloading.',
+        citation: 'Source: JOSPT Heel Pain — Plantar Fasciitis Revision (2023) & BJSM Foot Core Paradigm.'
+      }
+    }
+  };
+
+  /* ==================== THEME & LANG ==================== */
+  function setTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    document.getElementById('themeDark').classList.toggle('active', theme === 'dark');
+    document.getElementById('themeLight').classList.toggle('active', theme === 'light');
+  }
+
+  function setLang(newLang) {
+    lang = newLang;
+    document.documentElement.lang = lang;
+    document.getElementById('langVI').classList.toggle('active', lang === 'vi');
+    document.getElementById('langEN').classList.toggle('active', lang === 'en');
+
+    // Update all static data-i18n elements
+    const dict = I18N[lang];
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      const key = el.getAttribute('data-i18n');
+      if (dict[key]) el.textContent = dict[key];
+    });
+
+    // Update dynamic parts
+    renderAcademy();
+    renderInjuryHub();
+    recalcProfile();
+    renderWatchModalSteps();
+    updateRunLabels();
+    document.getElementById('audioCueText').textContent = dict.audioCues[cueIndex % dict.audioCues.length];
+  }
+
+  /* ==================== NAVIGATION ==================== */
+  function switchTab(tab) {
+    currentTab = tab;
+    document.querySelectorAll('.tab-view').forEach(v => v.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + tab).classList.add('active');
+    document.getElementById('nav-' + tab).classList.add('active');
+    document.querySelector('.app-body').scrollTop = 0;
+  }
+
+  /* ==================== ACADEMY ==================== */
+  function renderAcademy() {
+    const grid = document.getElementById('academyGrid');
+    grid.innerHTML = ACADEMY_ITEMS.map(item => {
+      const t = item[lang];
+      return `
+        <div class="tech-card" onclick="openTechSheet('${item.id}')">
+          <div class="tech-icon" style="background:${item.color};">${item.icon}</div>
+          <div>
+            <div class="tech-title">${t.title}</div>
+            <div class="tech-sub">${t.sub}</div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function openTechSheet(id) {
+    const item = ACADEMY_ITEMS.find(x => x.id === id);
+    if (!item) return;
+    const t = item[lang];
+    const dict = I18N[lang];
+    document.getElementById('sheetTechTitle').textContent = `${item.icon} ${t.title}`;
+    document.getElementById('sheetTechBody').innerHTML = `
+      <div class="section-h">${dict.keyCuesTitle}</div>
+      <ul class="bullet-list">${t.cues.map(c => `<li>${c}</li>`).join('')}</ul>
+      <div class="section-h">${dict.mistakeTitle}</div>
+      <p style="font-size:12.5px; color:var(--text-secondary); line-height:1.5;">${t.mistake}</p>
+      <div class="section-h">${dict.drillTitle}</div>
+      <p style="font-size:12.5px; color:var(--text-secondary); line-height:1.5;">${t.drill}</p>
+      <div class="citation-tag">${t.citation}</div>
+    `;
+    document.getElementById('academySheet').classList.add('open');
+  }
+
+  /* ==================== INJURY HUB ==================== */
+  function selectInjury(id) {
+    selectedInjury = id;
+    renderInjuryHub();
+  }
+
+  function renderInjuryHub() {
+    const keys = Object.keys(INJURIES);
+    // Highlight SVG hotspots
+    keys.forEach(k => {
+      const el = document.getElementById('hs-' + k);
+      if (el) el.classList.toggle('selected', k === selectedInjury);
+    });
+
+    // Render selector chips
+    const chipsWrap = document.getElementById('injuryChips');
+    chipsWrap.innerHTML = keys.map(k => `
+      <button class="chip-btn ${k === selectedInjury ? 'active' : ''}" onclick="selectInjury('${k}')">
+        ${INJURIES[k][lang].chip}
+      </button>
+    `).join('');
+
+    // Render detail card
+    const d = INJURIES[selectedInjury][lang];
+    const dict = I18N[lang];
+    document.getElementById('injuryDetailCard').innerHTML = `
+      <div style="font-size:15.5px; font-weight:800; line-height:1.25; margin-bottom:6px;">${d.name}</div>
+      <div class="section-h">${dict.causesTitle}</div>
+      <ul class="bullet-list">${d.causes.map(x => `<li>${x}</li>`).join('')}</ul>
+      <div class="section-h">${dict.preventionTitle}</div>
+      <ul class="bullet-list">${d.prevention.map(x => `<li>${x}</li>`).join('')}</ul>
+      <div class="red-flag-box">
+        <div class="red-flag-title">⚠️ ${dict.redFlagTitle}</div>
+        <div>${d.redFlag}</div>
+      </div>
+      <div class="citation-tag">${d.citation}</div>
+    `;
+  }
+
+  /* ==================== PROFILE & KARVONEN ==================== */
+  function recalcProfile() {
+    const w = Math.max(30, parseFloat(document.getElementById('inWeight').value) || 68);
+    const h = Math.max(120, parseFloat(document.getElementById('inHeight').value) || 172);
+    const age = Math.max(14, parseFloat(document.getElementById('inAge').value) || 28);
+    const rhr = Math.max(35, parseFloat(document.getElementById('inRhr').value) || 58);
+    const gender = document.getElementById('inGender').value;
+    const dict = I18N[lang];
+
+    // BMI
+    const hM = h / 100;
+    const bmi = w / (hM * hM);
+    let bmiCat = dict.bmiNormal;
+    if (bmi < 18.5) bmiCat = dict.bmiUnder;
+    else if (bmi >= 25 && bmi < 30) bmiCat = dict.bmiOver;
+    else if (bmi >= 30) bmiCat = dict.bmiObese;
+
+    // BMR (Mifflin-St Jeor)
+    const bmr = Math.round(10 * w + 6.25 * h - 5 * age + (gender === 'male' ? 5 : -161));
+
+    // HRmax (Tanaka: 208 - 0.7 * age)
+    const hrMax = Math.round(208 - 0.7 * age);
+    const hrr = Math.max(20, hrMax - rhr);
+
+    document.getElementById('outBmi').textContent = bmi.toFixed(1);
+    document.getElementById('outBmiCat').textContent = bmiCat;
+    document.getElementById('outBmr').textContent = bmr;
+    document.getElementById('outHrMax').textContent = hrMax;
+    document.getElementById('outHrr').textContent = `HRR: ${hrr}`;
+
+    // 5 Karvonen HR Zones
+    const zoneMeta = [
+      { z: 1, lo: 0.50, hi: 0.60, color: '#38bdf8', vi: 'Vùng 1 • Phục hồi', en: 'Zone 1 • Recovery', descVi: 'Khởi động & thả lỏng', descEn: 'Warm-up & recovery' },
+      { z: 2, lo: 0.60, hi: 0.70, color: '#22c55e', vi: 'Vùng 2 • Hiếu khí (80%)', en: 'Zone 2 • Aerobic (80%)', descVi: 'Đốt mỡ, xây nền tảng bền', descEn: 'Fat burn & endurance base' },
+      { z: 3, lo: 0.70, hi: 0.80, color: '#facc15', vi: 'Vùng 3 • Tempo', en: 'Zone 3 • Tempo', descVi: 'Cải thiện sức bền tốc độ', descEn: 'Aerobic tempo capacity' },
+      { z: 4, lo: 0.80, hi: 0.90, color: '#fb923c', vi: 'Vùng 4 • Ngưỡng Lactate', en: 'Zone 4 • Threshold', descVi: 'Tăng tốc độ thi đấu (20%)', descEn: 'Race pace threshold (20%)' },
+      { z: 5, lo: 0.90, hi: 1.00, color: '#ff3b5c', vi: 'Vùng 5 • VO2 Max', en: 'Zone 5 • VO2 Max', descVi: 'Chạy biến tốc tối đa', descEn: 'Maximal sprint intervals' }
+    ];
+
+    currentZones = zoneMeta.map(m => ({
+      ...m,
+      min: Math.round(rhr + hrr * m.lo),
+      max: Math.round(rhr + hrr * m.hi)
+    }));
+
+    // Render Karvonen list
+    document.getElementById('karvonenList').innerHTML = currentZones.map(z => `
+      <div class="zone-row" style="border-left-color:${z.color};">
+        <div class="zone-left">
+          <span class="zone-name" style="color:${z.color};">${lang === 'vi' ? z.vi : z.en}</span>
+          <span class="zone-desc">${lang === 'vi' ? z.descVi : z.descEn}</span>
+        </div>
+        <div class="zone-range">${z.min}–${z.max} bpm</div>
+      </div>
+    `).join('');
+
+    // Sync Home Zone 2 target chip
+    const z2 = currentZones[1];
+    document.getElementById('homeZ2Chip').textContent = `❤️ ${z2.min}–${z2.max} bpm`;
+
+    // Refresh Run Zone badge
+    updateHrZoneDisplay(liveHr);
+  }
+
+  /* ==================== LIVE RUN SIMULATOR ==================== */
+  function updateHrZoneDisplay(hr) {
+    if (!currentZones.length) return;
+    let idx = 0;
+    for (let i = 0; i < currentZones.length; i++) {
+      if (hr >= currentZones[i].min) idx = i;
+    }
+    const z = currentZones[idx];
+    const badge = document.getElementById('runZoneBadge');
+    badge.textContent = lang === 'vi' ? z.vi.replace(' (80%)', '') : z.en.replace(' (80%)', '');
+    badge.style.color = z.color;
+    badge.style.background = z.color + '26';
+
+    const bars = document.querySelectorAll('#runZoneBars .z-seg');
+    bars.forEach((b, i) => b.classList.toggle('active', i === idx));
+
+    document.getElementById('runHr').textContent = hr;
+    const restingOrLive = isRunning ? hr : 64;
+    document.getElementById('islandHr').textContent = `${restingOrLive} bpm`;
+    document.getElementById('watchPillText').textContent = `Tetra 4 • ${restingOrLive} bpm`;
+    const modalHr = document.getElementById('modalLiveHr');
+    if (modalHr) modalHr.textContent = `${restingOrLive} bpm`;
+  }
+
+  function formatTime(sec) {
+    const m = String(Math.floor(sec / 60)).padStart(2, '0');
+    const s = String(sec % 60).padStart(2, '0');
+    return `${m}:${s}`;
+  }
+
+  function updateRunLabels() {
+    const dict = I18N[lang];
+    const sub = document.getElementById('runStatusSub');
+    const txt = document.getElementById('runToggleText');
+    const icon = document.getElementById('runToggleIcon');
+    if (isRunning) {
+      sub.textContent = dict.runActive;
+      txt.textContent = dict.pauseRun;
+      icon.textContent = '⏸';
+    } else if (elapsedSec > 0) {
+      sub.textContent = dict.runPaused;
+      txt.textContent = dict.resumeRun;
+      icon.textContent = '▶';
+    } else {
+      sub.textContent = dict.runReady;
+      txt.textContent = dict.startRun;
+      icon.textContent = '▶';
+    }
+    updateHrZoneDisplay(liveHr);
+  }
+
+  function toggleRun() {
+    isRunning = !isRunning;
+    if (isRunning) {
+      runInterval = setInterval(() => {
+        elapsedSec++;
+        // ~5:40/km => ~0.00294 km/sec
+        distanceKm += 0.0029 + (Math.random() * 0.00025);
+        // Smooth HR drift between Zone 2 and low Zone 3
+        const targetMid = currentZones[1] ? (currentZones[1].min + currentZones[1].max) / 2 : 145;
+        liveHr = Math.round(Math.max(currentZones[0].min, Math.min(currentZones[4].max, liveHr + (Math.random() - 0.46) * 4 + (targetMid - liveHr) * 0.06)));
+        liveCadence = 174 + Math.round(Math.random() * 6);
+
+        // Compute simulated pace
+        const paceSec = Math.round(335 + Math.sin(elapsedSec / 6) * 12);
+        const pm = Math.floor(paceSec / 60);
+        const ps = String(paceSec % 60).padStart(2, '0');
+
+        document.getElementById('runDist').textContent = distanceKm.toFixed(2);
+        document.getElementById('runTime').textContent = formatTime(elapsedSec);
+        document.getElementById('runPace').textContent = `${pm}:${ps}`;
+        document.getElementById('runCadence').textContent = liveCadence;
+        updateHrZoneDisplay(liveHr);
+
+        // Cycle audio cues every 6 seconds
+        if (elapsedSec % 6 === 0) {
+          cueIndex++;
+          const cues = I18N[lang].audioCues;
+          document.getElementById('audioCueText').textContent = cues[cueIndex % cues.length];
+        }
+      }, 1000);
+    } else {
+      clearInterval(runInterval);
+    }
+    updateRunLabels();
+  }
+
+  function resetRun() {
+    isRunning = false;
+    clearInterval(runInterval);
+    elapsedSec = 0;
+    distanceKm = 0;
+    liveHr = currentZones[1] ? Math.round((currentZones[1].min + currentZones[1].max) / 2) : 142;
+    liveCadence = 176;
+    document.getElementById('runDist').textContent = '0.00';
+    document.getElementById('runTime').textContent = '00:00';
+    document.getElementById('runPace').textContent = '5:45';
+    document.getElementById('runCadence').textContent = '176';
+    updateRunLabels();
+  }
+
+  /* ==================== MODALS ==================== */
+  function openWatchModal() {
+    renderWatchModalSteps();
+    document.getElementById('watchModal').classList.add('open');
+  }
+
+  function renderWatchModalSteps() {
+    const steps = I18N[lang].watchSteps;
+    document.getElementById('watchStepsList').innerHTML = steps.map(s => `<li>${s}</li>`).join('');
+  }
+
+  function closeSheet(id) {
+    document.getElementById(id).classList.remove('open');
+  }
+
+  function closeBackdrop(e, id) {
+    if (e.target.id === id) closeSheet(id);
+  }
+
+  /* ==================== INIT ==================== */
+  renderAcademy();
+  renderInjuryHub();
+  recalcProfile();
+  renderWatchModalSteps();
+  updateRunLabels();
+</script>
+</body>
+</html>

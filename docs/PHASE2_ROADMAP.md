@@ -80,3 +80,13 @@ Mở rộng vượt ra ngoài Aolon Tetra 4 để tiếp cận phân khúc runne
 1. **Kỹ thuật:** Tỷ lệ Crash-free sessions **$\ge 99.5\%$**; độ trễ đồng bộ Cloud Sync **$< 3$ giây** sau khi kết thúc buổi chạy.
 2. **Tăng trưởng:** Đạt **1.000+ Active Runners** sau 90 ngày lên Store; tỷ lệ giữ chân ngày 30 (D30 Retention) **$\ge 25\%$**.
 3. **Thương mại:** Tỷ lệ chuyển đổi Free -> Pro **$\ge 4\% – 6\%$**; đánh giá trung bình trên App Store & Google Play **$\ge 4.6 \star$**.
+
+---
+
+## Bổ sung Yêu cầu từ Chủ đầu tư (`DEC-06` — Backlog Phase 2)
+### Thư viện Video Hướng dẫn Trực quan (Visual Technique & Rehab Videos)
+- **Mục tiêu:** Thay thế/bổ sung cho phần mô tả chữ tại màn hình **Học viện Kỹ thuật (`AcademyScreen`)** và **Phục hồi Chấn thương (`InjuryHubScreen`)** bằng video minh họa trực quan (góc quay giải phẫu/slow-motion 15–30 giây).
+- **Phạm vi nội dung video:**
+  1. 6 video kỹ thuật chạy bộ (*Tư thế chạy chuẩn, Đánh tay 90°, Đáp chân & Guồng chân, Hít thở nhịp 3:2, Khởi động động, Giãn cơ tĩnh*).
+  2. 5 video bài tập phục hồi chấn thương (*Clamshells/Glute Bridge cho gối, Toe Raises cho ống đồng, Single-leg Balance cho cổ chân, Towel Scrunches cho gan chân, Eccentric Heel Drops cho Achilles*).
+- **Kiến trúc kỹ thuật dự kiến:** Lưu trữ video nén MP4/HLS trên Cloudflare R2 / Supabase Storage + CDN, tích hợp `video_player` / `chewie` trong Flutter với chế độ tự lặp (loop) và tải trước (cache offline).

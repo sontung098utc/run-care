@@ -12,6 +12,8 @@ class RunnerProfile {
   final int age;
   final BiologicalSex sex;
   final int hrRest;
+  final bool privacyZoneEnabled;
+  final bool audioCoachEnabled;
 
   const RunnerProfile({
     this.displayName = 'Runner',
@@ -22,6 +24,8 @@ class RunnerProfile {
     this.age = 30,
     this.sex = BiologicalSex.male,
     this.hrRest = 60,
+    this.privacyZoneEnabled = true,
+    this.audioCoachEnabled = true,
   });
 
   RunnerProfile copyWith({
@@ -33,6 +37,8 @@ class RunnerProfile {
     int? age,
     BiologicalSex? sex,
     int? hrRest,
+    bool? privacyZoneEnabled,
+    bool? audioCoachEnabled,
   }) => RunnerProfile(
     displayName: displayName ?? this.displayName,
     email: email ?? this.email,
@@ -42,6 +48,8 @@ class RunnerProfile {
     age: age ?? this.age,
     sex: sex ?? this.sex,
     hrRest: hrRest ?? this.hrRest,
+    privacyZoneEnabled: privacyZoneEnabled ?? this.privacyZoneEnabled,
+    audioCoachEnabled: audioCoachEnabled ?? this.audioCoachEnabled,
   );
 
   Map<String, dynamic> toJson() => {
@@ -53,6 +61,8 @@ class RunnerProfile {
     'age': age,
     'sex': sex.name,
     'hrRest': hrRest,
+    'privacyZoneEnabled': privacyZoneEnabled,
+    'audioCoachEnabled': audioCoachEnabled,
   };
 
   factory RunnerProfile.fromJson(Map<String, dynamic> json) => RunnerProfile(
@@ -64,6 +74,8 @@ class RunnerProfile {
     age: (json['age'] as num?)?.toInt() ?? 30,
     sex: json['sex'] == 'female' ? BiologicalSex.female : BiologicalSex.male,
     hrRest: (json['hrRest'] as num?)?.toInt() ?? 60,
+    privacyZoneEnabled: (json['privacyZoneEnabled'] as bool?) ?? true,
+    audioCoachEnabled: (json['audioCoachEnabled'] as bool?) ?? true,
   );
 }
 

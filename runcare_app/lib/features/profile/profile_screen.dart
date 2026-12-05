@@ -268,6 +268,72 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
           ),
         ),
+        const SizedBox(height: 12),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  isVi ? 'An toàn & Tiện ích' : 'Safety & Preferences',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  secondary: Icon(Icons.shield_outlined, color: accentPrimary),
+                  title: Text(
+                    isVi ? 'Vùng riêng tư GPS (Privacy Zone)' : 'Privacy Zone',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  subtitle: Text(
+                    isVi
+                        ? 'Ẩn 200m điểm đầu/cuối nhà riêng'
+                        : 'Hide 200m start & end home location',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                  value: widget.profile.privacyZoneEnabled,
+                  onChanged: (enabled) {
+                    widget.onSaveProfile(
+                      widget.profile.copyWith(privacyZoneEnabled: enabled),
+                    );
+                  },
+                ),
+                const Divider(height: 1),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  secondary: Icon(
+                    Icons.record_voice_over_outlined,
+                    color: accentPrimary,
+                  ),
+                  title: Text(
+                    isVi ? 'Huấn luyện giọng nói (Audio Coach TTS)' : 'Audio Coach TTS',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  subtitle: Text(
+                    isVi
+                        ? 'Nhắc nhở kỹ thuật bằng giọng nói'
+                        : 'Voice Form Coaching Cues',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                  value: widget.profile.audioCoachEnabled,
+                  onChanged: (enabled) {
+                    widget.onSaveProfile(
+                      widget.profile.copyWith(audioCoachEnabled: enabled),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
       ],
     );
   }

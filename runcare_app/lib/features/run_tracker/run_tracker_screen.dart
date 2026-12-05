@@ -4,8 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:runcare_app/core/audio/audio_coach_service.dart';
 import 'package:runcare_app/core/biometrics/biometrics_calculator.dart';
 import 'package:runcare_app/core/location/kalman_filter.dart';
+import 'package:runcare_app/core/location/privacy_zone.dart';
 import 'package:runcare_app/core/storage/local_store.dart';
 import 'package:runcare_app/core/theme/app_theme.dart';
 import 'package:runcare_app/l10n/app_localizations.dart';
@@ -31,6 +33,7 @@ class RunTrackerScreen extends StatefulWidget {
 class _RunTrackerScreenState extends State<RunTrackerScreen> {
   final _kalman = GpsKalmanFilter();
   final _mapController = MapController();
+  final _audioCoach = AudioCoachService();
 
   bool _isRunning = false;
   bool _isPaused = false;
@@ -56,6 +59,7 @@ class _RunTrackerScreenState extends State<RunTrackerScreen> {
   void dispose() {
     _timer?.cancel();
     _gpsSub?.cancel();
+    _audioCoach.stop();
     super.dispose();
   }
 
@@ -121,6 +125,20 @@ class _RunTrackerScreenState extends State<RunTrackerScreen> {
         final z = _zoneForHr(_currentHr);
         _zoneSeconds[z] = (_zoneSeconds[z] ?? 0) + 1;
       });
+
+      if (_elapsedSeconds > 0 &&
+          _elapsedSeconds % 60 == 0 &&
+          widget.profile.audioCoachEnabled) {
+        final isVi = widget.locale.languageCode == 'vi';
+        final cue = AudioCoachService.formCueForMinute(
+          _elapsedSeconds,
+          isVi: isVi,
+        );
+        _audioCoach.speakCue(
+          text: cue,
+          languageCode: widget.locale.languageCode,
+        );
+      }
     });
   }
 
@@ -185,12 +203,17 @@ class _RunTrackerScreenState extends State<RunTrackerScreen> {
   void _finishAndSave() {
     _timer?.cancel();
     _gpsSub?.cancel();
+    _audioCoach.stop();
     final avgHr = _hrSamples.isEmpty
         ? 0
         : (_hrSamples.reduce((a, b) => a + b) / _hrSamples.length).round();
     final maxHr = _hrSamples.isEmpty
         ? 0
         : _hrSamples.reduce((a, b) => a > b ? a : b);
+
+    final savedRoute = widget.profile.privacyZoneEnabled
+        ? PrivacyZone.trimStartAndEnd(_route)
+        : List<GpsCoordinate>.from(_route);
 
     final session = RunSession(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
@@ -205,7 +228,7 @@ class _RunTrackerScreenState extends State<RunTrackerScreen> {
         _distanceMeters,
       ),
       hrZoneSeconds: Map<int, int>.from(_zoneSeconds),
-      route: List<GpsCoordinate>.from(_route),
+      route: savedRoute,
       isSimulated: _useSimulator,
     );
 
@@ -313,39 +336,59 @@ class _RunTrackerScreenState extends State<RunTrackerScreen> {
             padding: const EdgeInsets.all(14),
             children: [
               if (_isRunning) ...[
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 9,
-                  ),
-                  decoration: BoxDecoration(
-                    color: accentPrimary.withValues(alpha: isDark ? 0.12 : 0.10),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: accentPrimary.withValues(alpha: 0.35),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.volume_up_rounded,
-                        size: 18,
-                        color: accentPrimary,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          isVi
-                              ? 'Thở nhịp 3:2 • Đáp chân dưới hông'
-                              : 'Rhythmic Breathing 3:2 • Midfoot under hip',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurface,
-                            fontWeight: FontWeight.w600,
-                          ),
+                Builder(
+                  builder: (context) {
+                    final activeCue = AudioCoachService.formCueForMinute(
+                      _elapsedSeconds,
+                      isVi: isVi,
+                    );
+                    return Container(
+                      padding: const EdgeInsets.fromLTRB(12, 6, 4, 6),
+                      decoration: BoxDecoration(
+                        color: accentPrimary.withValues(
+                          alpha: isDark ? 0.12 : 0.10,
+                        ),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: accentPrimary.withValues(alpha: 0.35),
                         ),
                       ),
-                    ],
-                  ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.record_voice_over_rounded,
+                            size: 18,
+                            color: accentPrimary,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              activeCue,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onSurface,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            visualDensity: VisualDensity.compact,
+                            tooltip: isVi ? 'Đọc nhắc nhở' : 'Speak cue',
+                            icon: Icon(
+                              Icons.volume_up_rounded,
+                              size: 20,
+                              color: accentPrimary,
+                            ),
+                            onPressed: () {
+                              _audioCoach.speakCue(
+                                text: activeCue,
+                                languageCode: widget.locale.languageCode,
+                              );
+                            },
+                          ),
+                        ],
+                      ),
+                    );
+                  },
                 ),
                 const SizedBox(height: 10),
               ],

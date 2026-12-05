@@ -119,10 +119,10 @@ class _AolonWatchScreenState extends State<AolonWatchScreen> {
             padding: const EdgeInsets.all(16),
             child: Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.watch_rounded,
                   size: 40,
-                  color: Color(0xFF00E676),
+                  color: Theme.of(context).colorScheme.primary,
                 ),
                 const SizedBox(width: 14),
                 Expanded(

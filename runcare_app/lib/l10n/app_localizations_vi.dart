@@ -12,10 +12,16 @@ class AppLocalizationsVi extends AppLocalizations {
   String get appTitle => 'RunCare - Chạy bộ & Sức khỏe';
 
   @override
-  String get navHome => 'Lịch sử';
+  String get navHome => 'Tổng quan';
 
   @override
   String get navRun => 'Chạy bộ';
+
+  @override
+  String get navAcademy => 'Kỹ thuật';
+
+  @override
+  String get navInjury => 'Chấn thương';
 
   @override
   String get navWatch => 'Aolon 4';

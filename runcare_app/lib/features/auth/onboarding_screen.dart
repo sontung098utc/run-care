@@ -60,10 +60,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            const Icon(
+            Icon(
               Icons.directions_run_rounded,
               size: 64,
-              color: Color(0xFF00E676),
+              color: Theme.of(context).colorScheme.primary,
             ),
             const SizedBox(height: 12),
             Text(

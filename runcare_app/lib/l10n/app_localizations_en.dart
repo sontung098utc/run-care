@@ -12,10 +12,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appTitle => 'RunCare - Running & Health';
 
   @override
-  String get navHome => 'History';
+  String get navHome => 'Home';
 
   @override
   String get navRun => 'Run';
+
+  @override
+  String get navAcademy => 'Academy';
+
+  @override
+  String get navInjury => 'Injuries';
 
   @override
   String get navWatch => 'Aolon 4';

@@ -1,18 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:runcare_app/core/biometrics/biometrics_calculator.dart';
 import 'package:runcare_app/core/storage/local_store.dart';
+import 'package:runcare_app/core/theme/app_theme.dart';
 import 'package:runcare_app/l10n/app_localizations.dart';
 
 class ProfileScreen extends StatefulWidget {
   final RunnerProfile profile;
   final Locale locale;
   final ValueChanged<RunnerProfile> onSaveProfile;
+  final VoidCallback? onOpenWatchSetup;
 
   const ProfileScreen({
     super.key,
     required this.profile,
     required this.locale,
     required this.onSaveProfile,
+    this.onOpenWatchSetup,
   });
 
   @override
@@ -50,15 +53,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   static const _zoneColors = [
     Color(0xFF90A4AE),
-    Color(0xFF00E676),
-    Color(0xFFFFD54F),
-    Color(0xFFFF8A65),
-    Color(0xFFEF5350),
+    AppTheme.emerald,
+    AppTheme.amber,
+    AppTheme.coralOrange,
+    AppTheme.hrRed,
   ];
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final accentPrimary = isDark ? AppTheme.voltLime : theme.colorScheme.primary;
     final isVi = widget.locale.languageCode == 'vi';
     final bio = BiometricsCalculator.evaluate(
       weightKg: _weightKg,
@@ -71,6 +77,40 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        if (widget.onOpenWatchSetup != null) ...[
+          Card(
+            child: ListTile(
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 6,
+              ),
+              leading: Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: accentPrimary.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(Icons.watch_rounded, color: accentPrimary),
+              ),
+              title: Text(
+                isVi ? 'Thiết lập Aolon Tetra 4' : 'Aolon Tetra 4 Setup',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              subtitle: Text(
+                isVi
+                    ? 'Kết nối BLE trực tiếp hoặc đồng bộ Apple HealthKit'
+                    : 'Direct BLE heart rate or Apple HealthKit sync',
+                style: theme.textTheme.bodySmall,
+              ),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: widget.onOpenWatchSetup,
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -249,6 +289,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _metricCard(String title, String value, String sub) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final valueColor = isDark ? AppTheme.voltLime : theme.colorScheme.primary;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(12),
@@ -258,10 +301,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
             const SizedBox(height: 4),
             Text(
               value,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF00E676),
+                color: valueColor,
               ),
             ),
             Text(

@@ -1,8 +1,10 @@
 {
   "@@locale": "vi",
   "appTitle": "RunCare - Chạy bộ & Sức khỏe",
-  "navHome": "Lịch sử",
+  "navHome": "Tổng quan",
   "navRun": "Chạy bộ",
+  "navAcademy": "Kỹ thuật",
+  "navInjury": "Chấn thương",
   "navWatch": "Aolon 4",
   "navProfile": "Hồ sơ",
   "onboardingTitle": "Chào mừng đến với RunCare",

@@ -7,6 +7,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:runcare_app/core/biometrics/biometrics_calculator.dart';
 import 'package:runcare_app/core/location/kalman_filter.dart';
 import 'package:runcare_app/core/storage/local_store.dart';
+import 'package:runcare_app/core/theme/app_theme.dart';
 import 'package:runcare_app/l10n/app_localizations.dart';
 
 class RunTrackerScreen extends StatefulWidget {
@@ -256,6 +257,10 @@ class _RunTrackerScreenState extends State<RunTrackerScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final isVi = widget.locale.languageCode == 'vi';
+    final accentPrimary = isDark ? AppTheme.voltLime : theme.colorScheme.primary;
     final polyPoints = _route
         .map((c) => LatLng(c.latitude, c.longitude))
         .toList();
@@ -296,7 +301,7 @@ class _RunTrackerScreenState extends State<RunTrackerScreen> {
                     Polyline(
                       points: polyPoints,
                       strokeWidth: 4.5,
-                      color: const Color(0xFF00E676),
+                      color: accentPrimary,
                     ),
                   ],
                 ),
@@ -307,12 +312,50 @@ class _RunTrackerScreenState extends State<RunTrackerScreen> {
           child: ListView(
             padding: const EdgeInsets.all(14),
             children: [
+              if (_isRunning) ...[
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 9,
+                  ),
+                  decoration: BoxDecoration(
+                    color: accentPrimary.withValues(alpha: isDark ? 0.12 : 0.10),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: accentPrimary.withValues(alpha: 0.35),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.volume_up_rounded,
+                        size: 18,
+                        color: accentPrimary,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          isVi
+                              ? 'Thở nhịp 3:2 • Đáp chân dưới hông'
+                              : 'Rhythmic Breathing 3:2 • Midfoot under hip',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurface,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+              ],
               Row(
                 children: [
                   Expanded(
                     child: _statBox(
                       l10n.distanceLabel,
                       '${(_distanceMeters / 1000).toStringAsFixed(2)} km',
+                      accent: accentPrimary,
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -320,6 +363,7 @@ class _RunTrackerScreenState extends State<RunTrackerScreen> {
                     child: _statBox(
                       l10n.paceLabel,
                       '${RunMath.formatPace(_distanceMeters, _elapsedSeconds)} /km',
+                      accent: accentPrimary,
                     ),
                   ),
                 ],
@@ -331,6 +375,7 @@ class _RunTrackerScreenState extends State<RunTrackerScreen> {
                     child: _statBox(
                       l10n.durationLabel,
                       RunMath.formatDuration(_elapsedSeconds),
+                      accent: accentPrimary,
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -338,7 +383,7 @@ class _RunTrackerScreenState extends State<RunTrackerScreen> {
                     child: _statBox(
                       '${l10n.heartRateLabel}${currentZone > 0 ? " (Z$currentZone)" : ""}',
                       _currentHr > 0 ? '$_currentHr bpm' : '-- bpm',
-                      accent: const Color(0xFFFF5252),
+                      accent: AppTheme.hrRed,
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -346,6 +391,7 @@ class _RunTrackerScreenState extends State<RunTrackerScreen> {
                     child: _statBox(
                       l10n.cadenceLabel,
                       _cadenceSpm > 0 ? '$_cadenceSpm spm' : '--',
+                      accent: accentPrimary,
                     ),
                   ),
                 ],
@@ -379,7 +425,8 @@ class _RunTrackerScreenState extends State<RunTrackerScreen> {
                     Expanded(
                       child: FilledButton.icon(
                         style: FilledButton.styleFrom(
-                          backgroundColor: Colors.redAccent,
+                          backgroundColor: AppTheme.hrRed,
+                          foregroundColor: Colors.white,
                         ),
                         onPressed: _finishAndSave,
                         icon: const Icon(Icons.stop_rounded),
@@ -396,6 +443,7 @@ class _RunTrackerScreenState extends State<RunTrackerScreen> {
   }
 
   Widget _statBox(String label, String value, {Color? accent}) {
+    final resolvedAccent = accent ?? Theme.of(context).colorScheme.primary;
     return Card(
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
@@ -408,7 +456,7 @@ class _RunTrackerScreenState extends State<RunTrackerScreen> {
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
-                color: accent ?? const Color(0xFF00E676),
+                color: resolvedAccent,
               ),
             ),
           ],

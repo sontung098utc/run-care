@@ -1,8 +1,10 @@
 {
   "@@locale": "en",
   "appTitle": "RunCare - Running & Health",
-  "navHome": "History",
+  "navHome": "Home",
   "navRun": "Run",
+  "navAcademy": "Academy",
+  "navInjury": "Injuries",
   "navWatch": "Aolon 4",
   "navProfile": "Profile",
   "onboardingTitle": "Welcome to RunCare",

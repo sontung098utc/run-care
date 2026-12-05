@@ -107,7 +107,7 @@ abstract class AppLocalizations {
   /// No description provided for @navHome.
   ///
   /// In vi, this message translates to:
-  /// **'Lịch sử'**
+  /// **'Tổng quan'**
   String get navHome;
 
   /// No description provided for @navRun.
@@ -115,6 +115,18 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Chạy bộ'**
   String get navRun;
+
+  /// No description provided for @navAcademy.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kỹ thuật'**
+  String get navAcademy;
+
+  /// No description provided for @navInjury.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chấn thương'**
+  String get navInjury;
 
   /// No description provided for @navWatch.
   ///

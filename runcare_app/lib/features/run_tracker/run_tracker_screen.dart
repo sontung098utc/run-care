@@ -12,6 +12,8 @@ import 'package:runcare_app/core/storage/local_store.dart';
 import 'package:runcare_app/core/theme/app_theme.dart';
 import 'package:runcare_app/l10n/app_localizations.dart';
 
+enum _MapStyle { dark, modern, satellite }
+
 class RunTrackerScreen extends StatefulWidget {
   final RunnerProfile profile;
   final Locale locale;
@@ -57,6 +59,7 @@ class _RunTrackerScreenState extends State<RunTrackerScreen> {
   DateTime? _lastGpsMoveAt;
   bool _locating = false;
   bool _permissionDenied = false;
+  _MapStyle? _mapStyleOverride;
 
   // Default Hanoi Hoan Kiem Lake coordinates used ONLY when Simulator mode is ON
   // or before the first real GPS fix arrives.
@@ -479,6 +482,8 @@ class _RunTrackerScreenState extends State<RunTrackerScreen> {
     final isDark = theme.brightness == Brightness.dark;
     final isVi = widget.locale.languageCode == 'vi';
     final accentPrimary = isDark ? AppTheme.voltLime : theme.colorScheme.primary;
+    final activeMapStyle =
+        _mapStyleOverride ?? (isDark ? _MapStyle.dark : _MapStyle.modern);
     final polyPoints = _route
         .map((c) => LatLng(c.latitude, c.longitude))
         .toList();
@@ -550,111 +555,149 @@ class _RunTrackerScreenState extends State<RunTrackerScreen> {
               ],
             ),
           ),
-        SizedBox(
-          height: 215,
-          child: Stack(
-            children: [
-              FlutterMap(
-                mapController: _mapController,
-                options: MapOptions(initialCenter: center, initialZoom: 16.0),
-                children: [
-                  TileLayer(
-                    urlTemplate:
-                        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                    userAgentPackageName: 'com.runcare.runcare_app',
+        Container(
+          height: 260,
+          margin: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: isDark
+                  ? Colors.white.withValues(alpha: 0.12)
+                  : Colors.black.withValues(alpha: 0.10),
+              width: 1,
+            ),
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(17),
+            child: Stack(
+              children: [
+                FlutterMap(
+                  mapController: _mapController,
+                  options: MapOptions(
+                    initialCenter: center,
+                    initialZoom: 16.0,
+                    backgroundColor: activeMapStyle == _MapStyle.dark
+                        ? const Color(0xFF090B0E)
+                        : activeMapStyle == _MapStyle.satellite
+                        ? const Color(0xFF10161D)
+                        : const Color(0xFFE8ECEF),
                   ),
-                  if (polyPoints.length >= 2)
-                    PolylineLayer(
-                      polylines: [
-                        Polyline(
-                          points: polyPoints,
-                          strokeWidth: 4.5,
-                          color: accentPrimary,
-                        ),
-                      ],
+                  children: [
+                    TileLayer(
+                      key: ValueKey(activeMapStyle),
+                      urlTemplate: _tileUrlForStyle(activeMapStyle),
+                      subdomains: activeMapStyle == _MapStyle.satellite
+                          ? const []
+                          : const ['a', 'b', 'c', 'd'],
+                      retinaMode: activeMapStyle != _MapStyle.satellite,
+                      userAgentPackageName: 'com.runcare.runcare_app',
                     ),
-                  if (_currentLocation != null)
-                    MarkerLayer(
-                      markers: [
-                        Marker(
-                          point: _currentLocation!,
-                          width: 32,
-                          height: 32,
-                          child: Center(
-                            child: Container(
-                              width: 26,
-                              height: 26,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: Colors.blueAccent.withValues(alpha: 0.28),
-                              ),
-                              child: Center(
-                                child: Container(
-                                  width: 13,
-                                  height: 13,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: Colors.blueAccent,
-                                    border: Border.all(
-                                      color: Colors.white,
-                                      width: 2.2,
-                                    ),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: Colors.blueAccent.withValues(
-                                          alpha: 0.65,
-                                        ),
-                                        blurRadius: 8,
+                    if (polyPoints.length >= 2)
+                      PolylineLayer(
+                        polylines: [
+                          Polyline(
+                            points: polyPoints,
+                            strokeWidth: 9.0,
+                            color: AppTheme.voltLime.withValues(alpha: 0.28),
+                          ),
+                          Polyline(
+                            points: polyPoints,
+                            strokeWidth: 4.5,
+                            color: AppTheme.voltLime,
+                          ),
+                        ],
+                      ),
+                    if (_currentLocation != null)
+                      MarkerLayer(
+                        markers: [
+                          Marker(
+                            point: _currentLocation!,
+                            width: 32,
+                            height: 32,
+                            child: Center(
+                              child: Container(
+                                width: 26,
+                                height: 26,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: Colors.blueAccent.withValues(
+                                    alpha: 0.28,
+                                  ),
+                                ),
+                                child: Center(
+                                  child: Container(
+                                    width: 13,
+                                    height: 13,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: Colors.blueAccent,
+                                      border: Border.all(
+                                        color: Colors.white,
+                                        width: 2.2,
                                       ),
-                                    ],
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.blueAccent.withValues(
+                                            alpha: 0.65,
+                                          ),
+                                          blurRadius: 8,
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
+                  ],
+                ),
+                Positioned(
+                  top: 10,
+                  left: 10,
+                  child: _buildGpsStatusBadge(isVi),
+                ),
+                Positioned(
+                  top: 10,
+                  right: 10,
+                  child: _buildMapStyleButton(activeMapStyle, isVi),
+                ),
+                Positioned(
+                  bottom: 10,
+                  right: 10,
+                  child: Material(
+                    color: theme.colorScheme.surface.withValues(alpha: 0.92),
+                    shape: const CircleBorder(),
+                    elevation: 3,
+                    child: IconButton(
+                      tooltip: isVi ? 'Định vị tôi' : 'Locate Me',
+                      onPressed: _locating
+                          ? null
+                          : () => _locateMe(showErrorSnackbar: true),
+                      icon: _locating
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : Icon(
+                              Icons.my_location,
+                              size: 20,
+                              color: accentPrimary,
+                            ),
                     ),
-                ],
-              ),
-              Positioned(
-                top: 10,
-                left: 10,
-                child: _buildGpsStatusBadge(isVi),
-              ),
-              Positioned(
-                bottom: 10,
-                right: 10,
-                child: Material(
-                  color: theme.colorScheme.surface.withValues(alpha: 0.92),
-                  shape: const CircleBorder(),
-                  elevation: 3,
-                  child: IconButton(
-                    tooltip: isVi ? 'Định vị tôi' : 'Locate Me',
-                    onPressed: _locating
-                        ? null
-                        : () => _locateMe(showErrorSnackbar: true),
-                    icon: _locating
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : Icon(
-                            Icons.my_location,
-                            size: 20,
-                            color: accentPrimary,
-                          ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
         Expanded(
-          child: ListView(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.all(14),
-            children: [
+            child: Column(
+              children: [
               if (_isRunning) ...[
                 Builder(
                   builder: (context) {
@@ -801,10 +844,79 @@ class _RunTrackerScreenState extends State<RunTrackerScreen> {
                     ),
                   ],
                 ),
-            ],
+              ],
+            ),
           ),
         ),
       ],
+    );
+  }
+
+  String _tileUrlForStyle(_MapStyle style) {
+    switch (style) {
+      case _MapStyle.dark:
+        return 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png';
+      case _MapStyle.modern:
+        return 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png';
+      case _MapStyle.satellite:
+        return 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+    }
+  }
+
+  String _mapStyleLabel(_MapStyle style, bool isVi) {
+    switch (style) {
+      case _MapStyle.dark:
+        return isVi ? 'Tối' : 'Dark';
+      case _MapStyle.modern:
+        return isVi ? 'Hiện đại' : 'Modern';
+      case _MapStyle.satellite:
+        return isVi ? 'Vệ tinh' : 'Satellite';
+    }
+  }
+
+  void _cycleMapStyle(_MapStyle current) {
+    final nextIndex = (current.index + 1) % _MapStyle.values.length;
+    setState(() => _mapStyleOverride = _MapStyle.values[nextIndex]);
+  }
+
+  Widget _buildMapStyleButton(_MapStyle currentStyle, bool isVi) {
+    final label = _mapStyleLabel(currentStyle, isVi);
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(999),
+        onTap: () => _cycleMapStyle(currentStyle),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            color: Colors.black.withValues(alpha: 0.72),
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.22),
+              width: 1,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.layers_rounded,
+                size: 14,
+                color: AppTheme.voltLime,
+              ),
+              const SizedBox(width: 5),
+              Text(
+                label,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 

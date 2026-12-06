@@ -74,9 +74,16 @@ class HomeCoachScreen extends StatelessWidget {
             ? 'Sẵn sàng cho buổi chạy hôm nay'
             : 'Ready for today\'s run');
 
-    final watchLabel = liveWatchHrBpm != null
+    final isWatchConnected = liveWatchHrBpm != null && liveWatchHrBpm! > 0;
+    final watchLabel = isWatchConnected
         ? 'Tetra 4 • $liveWatchHrBpm bpm'
-        : 'Tetra 4';
+        : (_isVi ? 'Tetra 4 • Chưa kết nối' : 'Tetra 4 • Not connected');
+    final pillAccent = isWatchConnected
+        ? AppTheme.emerald
+        : const Color(0xFFF59E0B);
+    final pillTextColor = isWatchConnected
+        ? (isDark ? AppTheme.emerald : const Color(0xFF15803D))
+        : (isDark ? const Color(0xFFFBBF24) : const Color(0xFFB45309));
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -98,10 +105,10 @@ class HomeCoachScreen extends StatelessWidget {
         ),
         const SizedBox(width: 10),
         Material(
-          color: AppTheme.emerald.withValues(alpha: isDark ? 0.14 : 0.12),
+          color: pillAccent.withValues(alpha: isDark ? 0.14 : 0.12),
           shape: StadiumBorder(
             side: BorderSide(
-              color: AppTheme.emerald.withValues(alpha: 0.4),
+              color: pillAccent.withValues(alpha: 0.4),
               width: 1,
             ),
           ),
@@ -117,23 +124,23 @@ class HomeCoachScreen extends StatelessWidget {
                     width: 7,
                     height: 7,
                     decoration: BoxDecoration(
-                      color: AppTheme.emerald,
+                      color: pillAccent,
                       shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppTheme.emerald.withValues(alpha: 0.65),
-                          blurRadius: 6,
-                        ),
-                      ],
+                      boxShadow: isWatchConnected
+                          ? [
+                              BoxShadow(
+                                color: pillAccent.withValues(alpha: 0.65),
+                                blurRadius: 6,
+                              ),
+                            ]
+                          : null,
                     ),
                   ),
                   const SizedBox(width: 6),
                   Text(
                     watchLabel,
                     style: TextStyle(
-                      color: isDark
-                          ? AppTheme.emerald
-                          : const Color(0xFF15803D),
+                      color: pillTextColor,
                       fontSize: 11.5,
                       fontWeight: FontWeight.w700,
                       fontFeatures: const [FontFeature.tabularFigures()],

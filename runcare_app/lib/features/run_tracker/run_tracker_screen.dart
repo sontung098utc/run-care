@@ -37,7 +37,7 @@ class _RunTrackerScreenState extends State<RunTrackerScreen> {
 
   bool _isRunning = false;
   bool _isPaused = false;
-  bool _useSimulator = true; // Easy indoors testing; switchable to Real GPS
+  bool _useSimulator = false; // Real Outdoor GPS is the default
   Timer? _timer;
   StreamSubscription<Position>? _gpsSub;
 
@@ -50,10 +50,25 @@ class _RunTrackerScreenState extends State<RunTrackerScreen> {
   final List<GpsCoordinate> _route = [];
   DateTime? _startedAt;
 
-  // Default Hanoi Hoan Kiem Lake coordinates for simulator / initial map view
+  // Live GPS state
+  LatLng? _currentLocation;
+  double? _gpsAccuracyMeters;
+  double _currentSpeedMps = 0.0;
+  DateTime? _lastGpsMoveAt;
+  bool _locating = false;
+  bool _permissionDenied = false;
+
+  // Default Hanoi Hoan Kiem Lake coordinates used ONLY when Simulator mode is ON
+  // or before the first real GPS fix arrives.
   double _simLat = 21.0285;
   double _simLng = 105.8542;
   double _simAngle = 0.0;
+
+  @override
+  void initState() {
+    super.initState();
+    _locateMe(showErrorSnackbar: false);
+  }
 
   @override
   void dispose() {
@@ -61,6 +76,99 @@ class _RunTrackerScreenState extends State<RunTrackerScreen> {
     _gpsSub?.cancel();
     _audioCoach.stop();
     super.dispose();
+  }
+
+  Future<void> _locateMe({bool showErrorSnackbar = true}) async {
+    if (_locating) return;
+    if (showErrorSnackbar && mounted) {
+      setState(() => _locating = true);
+    }
+    try {
+      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!serviceEnabled) {
+        if (mounted) {
+          setState(() => _permissionDenied = true);
+          if (showErrorSnackbar) {
+            _showLocationPermissionSnackbar(serviceDisabled: true);
+          }
+        }
+        return;
+      }
+
+      var perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied) {
+        perm = await Geolocator.requestPermission();
+      }
+      if (perm == LocationPermission.denied ||
+          perm == LocationPermission.deniedForever) {
+        if (mounted) {
+          setState(() => _permissionDenied = true);
+          if (showErrorSnackbar) {
+            _showLocationPermissionSnackbar(
+              deniedForever: perm == LocationPermission.deniedForever,
+            );
+          }
+        }
+        return;
+      }
+
+      final pos = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.best,
+          timeLimit: Duration(seconds: 10),
+        ),
+      );
+      if (!mounted) return;
+      final latLng = LatLng(pos.latitude, pos.longitude);
+      setState(() {
+        _permissionDenied = false;
+        _currentLocation = latLng;
+        _gpsAccuracyMeters = pos.accuracy;
+        _currentSpeedMps = pos.speed.isFinite && pos.speed >= 0
+            ? pos.speed
+            : 0.0;
+      });
+      try {
+        _mapController.move(latLng, 16.5);
+      } catch (_) {}
+    } catch (_) {
+      // Gracefully ignore platform channel / timeout errors (e.g. unit tests)
+    } finally {
+      if (mounted) setState(() => _locating = false);
+    }
+  }
+
+  void _showLocationPermissionSnackbar({
+    bool deniedForever = false,
+    bool serviceDisabled = false,
+  }) {
+    if (!mounted) return;
+    final isVi = widget.locale.languageCode == 'vi';
+    final msg = serviceDisabled
+        ? (isVi
+              ? 'Vui lòng bật Dịch vụ định vị (GPS) trên iPhone trong Cài đặt.'
+              : 'Please enable Location Services (GPS) in iPhone Settings.')
+        : (isVi
+              ? 'Chưa có quyền GPS. Vui lòng bật Quyền vị trí cho RunCare trong Cài đặt iPhone.'
+              : 'Location permission required. Please enable Location access for RunCare in iPhone Settings.');
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(msg),
+        duration: const Duration(seconds: 5),
+        action: SnackBarAction(
+          label: isVi ? 'Cài đặt' : 'Settings',
+          onPressed: () {
+            if (serviceDisabled) {
+              Geolocator.openLocationSettings();
+            } else if (deniedForever) {
+              Geolocator.openAppSettings();
+            } else {
+              _locateMe(showErrorSnackbar: true);
+            }
+          },
+        ),
+      ),
+    );
   }
 
   int _zoneForHr(int bpm) {
@@ -84,6 +192,10 @@ class _RunTrackerScreenState extends State<RunTrackerScreen> {
       _isPaused = false;
       _elapsedSeconds = 0;
       _distanceMeters = 0.0;
+      _currentHr = 0;
+      _cadenceSpm = 0;
+      _currentSpeedMps = 0.0;
+      _lastGpsMoveAt = null;
       _hrSamples.clear();
       _zoneSeconds.updateAll((_, _) => 0);
       _route.clear();
@@ -94,7 +206,16 @@ class _RunTrackerScreenState extends State<RunTrackerScreen> {
     });
 
     if (!_useSimulator) {
-      await _startRealGps();
+      final gpsStarted = await _startRealGps();
+      if (!gpsStarted) {
+        if (mounted) {
+          setState(() {
+            _isRunning = false;
+            _isPaused = false;
+          });
+        }
+        return;
+      }
     }
 
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
@@ -112,18 +233,41 @@ class _RunTrackerScreenState extends State<RunTrackerScreen> {
               accuracyMeters: 4.0,
               timestamp: DateTime.now(),
             ),
+            speedMps: 2.8,
+            isSimulated: true,
           );
           _cadenceSpm = 172 + (_elapsedSeconds % 5);
+          _currentHr =
+              widget.liveWatchHrBpm ??
+              (136 + (math.sin(_elapsedSeconds / 15.0) * 14).round());
+          _hrSamples.add(_currentHr);
+          final z = _zoneForHr(_currentHr);
+          _zoneSeconds[z] = (_zoneSeconds[z] ?? 0) + 1;
         } else {
-          _cadenceSpm = 168 + (_elapsedSeconds % 6);
-        }
+          // Real GPS mode: never invent fake cadence when sitting still
+          final isRecentlyMoving =
+              _lastGpsMoveAt != null &&
+              DateTime.now().difference(_lastGpsMoveAt!).inSeconds <= 5;
+          if (!isRecentlyMoving || _currentSpeedMps < 0.5) {
+            _cadenceSpm = 0;
+          } else {
+            _cadenceSpm = (145 + (_currentSpeedMps * 10)).round().clamp(
+              150,
+              195,
+            );
+          }
 
-        _currentHr =
-            widget.liveWatchHrBpm ??
-            (136 + (math.sin(_elapsedSeconds / 15.0) * 14).round());
-        _hrSamples.add(_currentHr);
-        final z = _zoneForHr(_currentHr);
-        _zoneSeconds[z] = (_zoneSeconds[z] ?? 0) + 1;
+          // Real GPS mode: never invent fake HR if no watch is connected
+          final liveHr = widget.liveWatchHrBpm;
+          if (liveHr != null && liveHr > 0) {
+            _currentHr = liveHr;
+            _hrSamples.add(_currentHr);
+            final z = _zoneForHr(_currentHr);
+            _zoneSeconds[z] = (_zoneSeconds[z] ?? 0) + 1;
+          } else {
+            _currentHr = 0;
+          }
+        }
       });
 
       if (_elapsedSeconds > 0 &&
@@ -142,8 +286,17 @@ class _RunTrackerScreenState extends State<RunTrackerScreen> {
     });
   }
 
-  Future<void> _startRealGps() async {
+  Future<bool> _startRealGps() async {
     try {
+      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!serviceEnabled) {
+        if (mounted) {
+          setState(() => _permissionDenied = true);
+          _showLocationPermissionSnackbar(serviceDisabled: true);
+        }
+        return false;
+      }
+
       var perm = await Geolocator.checkPermission();
       if (perm == LocationPermission.denied) {
         perm = await Geolocator.requestPermission();
@@ -151,11 +304,17 @@ class _RunTrackerScreenState extends State<RunTrackerScreen> {
       if (perm == LocationPermission.denied ||
           perm == LocationPermission.deniedForever) {
         if (mounted) {
-          setState(() => _useSimulator = true);
+          setState(() => _permissionDenied = true);
+          _showLocationPermissionSnackbar(
+            deniedForever: perm == LocationPermission.deniedForever,
+          );
         }
-        return;
+        return false;
       }
 
+      if (mounted) setState(() => _permissionDenied = false);
+
+      await _gpsSub?.cancel();
       _gpsSub =
           Geolocator.getPositionStream(
             locationSettings: const LocationSettings(
@@ -163,8 +322,16 @@ class _RunTrackerScreenState extends State<RunTrackerScreen> {
               distanceFilter: 3,
             ),
           ).listen((pos) {
-            if (_isPaused || !_isRunning) return;
+            if (_isPaused || !_isRunning || !mounted) return;
+            final speed = pos.speed.isFinite && pos.speed >= 0
+                ? pos.speed
+                : 0.0;
             setState(() {
+              _gpsAccuracyMeters = pos.accuracy;
+              _currentSpeedMps = speed;
+              // Reject low-accuracy GPS fixes to prevent stationary indoor drift
+              if (pos.accuracy > 25.0) return;
+
               _ingestCoordinate(
                 GpsCoordinate(
                   latitude: pos.latitude,
@@ -172,17 +339,35 @@ class _RunTrackerScreenState extends State<RunTrackerScreen> {
                   accuracyMeters: pos.accuracy,
                   timestamp: DateTime.now(),
                 ),
+                speedMps: speed,
+                isSimulated: false,
               );
             });
           });
+      return true;
     } catch (_) {
-      if (mounted) setState(() => _useSimulator = true);
+      if (mounted) {
+        setState(() => _permissionDenied = true);
+        _showLocationPermissionSnackbar();
+      }
+      return false;
     }
   }
 
-  void _ingestCoordinate(GpsCoordinate raw) {
+  void _ingestCoordinate(
+    GpsCoordinate raw, {
+    double speedMps = 0.0,
+    bool isSimulated = false,
+  }) {
+    if (!isSimulated && raw.accuracyMeters > 25.0) return;
+
     final smoothed = _kalman.process(raw);
-    if (_route.isNotEmpty) {
+    final smoothedLatLng = LatLng(smoothed.latitude, smoothed.longitude);
+    _currentLocation = smoothedLatLng;
+
+    if (_route.isEmpty) {
+      _route.add(smoothed);
+    } else {
       final prev = _route.last;
       final seg = RunMath.haversineMeters(
         prev.latitude,
@@ -190,13 +375,23 @@ class _RunTrackerScreenState extends State<RunTrackerScreen> {
         smoothed.latitude,
         smoothed.longitude,
       );
-      if (seg >= 0.5 && seg < 80) {
-        _distanceMeters += seg;
+      if (isSimulated) {
+        if (seg >= 0.5 && seg < 80) {
+          _distanceMeters += seg;
+          _route.add(smoothed);
+        }
+      } else {
+        // Strict stationary drift filter for real outdoor GPS
+        if (seg >= 3.0 && seg < 60.0 && (speedMps >= 0.5 || seg >= 6.0)) {
+          _distanceMeters += seg;
+          _route.add(smoothed);
+          _lastGpsMoveAt = DateTime.now();
+        }
       }
     }
-    _route.add(smoothed);
+
     try {
-      _mapController.move(LatLng(smoothed.latitude, smoothed.longitude), 16.5);
+      _mapController.move(smoothedLatLng, 16.5);
     } catch (_) {}
   }
 
@@ -260,7 +455,7 @@ class _RunTrackerScreenState extends State<RunTrackerScreen> {
             ),
             Text(
               '${l10n.paceLabel}: ${RunMath.formatPace(session.distanceMeters, session.durationSeconds)} /km • '
-              '${l10n.heartRateLabel}: ${session.avgHrBpm} bpm (Max ${session.maxHrBpm})',
+              '${l10n.heartRateLabel}: ${session.avgHrBpm > 0 ? "${session.avgHrBpm} bpm (Max ${session.maxHrBpm})" : "-- bpm"}',
             ),
             Text('Calories: ${session.caloriesKcal.toInt()} kcal'),
             const SizedBox(height: 16),
@@ -289,13 +484,16 @@ class _RunTrackerScreenState extends State<RunTrackerScreen> {
         .toList();
     final center = polyPoints.isNotEmpty
         ? polyPoints.last
-        : const LatLng(21.0285, 105.8542);
-    final currentZone = _currentHr > 0 ? _zoneForHr(_currentHr) : 0;
+        : (_currentLocation ?? const LatLng(21.0285, 105.8542));
+    final activeHr = _isRunning
+        ? _currentHr
+        : (widget.liveWatchHrBpm ?? 0);
+    final currentZone = activeHr > 0 ? _zoneForHr(activeHr) : 0;
 
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
           child: SwitchListTile(
             dense: true,
             title: Text(
@@ -305,29 +503,151 @@ class _RunTrackerScreenState extends State<RunTrackerScreen> {
             value: _useSimulator,
             onChanged: _isRunning
                 ? null
-                : (v) => setState(() => _useSimulator = v),
+                : (v) {
+                    setState(() => _useSimulator = v);
+                    if (!v) {
+                      _locateMe(showErrorSnackbar: false);
+                    }
+                  },
           ),
         ),
-        SizedBox(
-          height: 210,
-          child: FlutterMap(
-            mapController: _mapController,
-            options: MapOptions(initialCenter: center, initialZoom: 16.0),
-            children: [
-              TileLayer(
-                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                userAgentPackageName: 'com.runcare.runcare_app',
+        if (_permissionDenied && !_useSimulator)
+          Container(
+            width: double.infinity,
+            margin: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: AppTheme.hrRed.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: AppTheme.hrRed.withValues(alpha: 0.45),
               ),
-              if (polyPoints.length >= 2)
-                PolylineLayer(
-                  polylines: [
-                    Polyline(
-                      points: polyPoints,
-                      strokeWidth: 4.5,
-                      color: accentPrimary,
-                    ),
-                  ],
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.location_off_rounded,
+                  size: 16,
+                  color: AppTheme.hrRed,
                 ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    isVi
+                        ? 'Cần quyền Vị trí (GPS) trong Cài đặt iPhone để theo dõi ngoài trời.'
+                        : 'Enable Location Permission in iPhone Settings for outdoor GPS tracking.',
+                    style: const TextStyle(fontSize: 11.5),
+                  ),
+                ),
+                TextButton(
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                  ),
+                  onPressed: () => Geolocator.openAppSettings(),
+                  child: Text(isVi ? 'Cài đặt' : 'Settings'),
+                ),
+              ],
+            ),
+          ),
+        SizedBox(
+          height: 215,
+          child: Stack(
+            children: [
+              FlutterMap(
+                mapController: _mapController,
+                options: MapOptions(initialCenter: center, initialZoom: 16.0),
+                children: [
+                  TileLayer(
+                    urlTemplate:
+                        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                    userAgentPackageName: 'com.runcare.runcare_app',
+                  ),
+                  if (polyPoints.length >= 2)
+                    PolylineLayer(
+                      polylines: [
+                        Polyline(
+                          points: polyPoints,
+                          strokeWidth: 4.5,
+                          color: accentPrimary,
+                        ),
+                      ],
+                    ),
+                  if (_currentLocation != null)
+                    MarkerLayer(
+                      markers: [
+                        Marker(
+                          point: _currentLocation!,
+                          width: 32,
+                          height: 32,
+                          child: Center(
+                            child: Container(
+                              width: 26,
+                              height: 26,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: Colors.blueAccent.withValues(alpha: 0.28),
+                              ),
+                              child: Center(
+                                child: Container(
+                                  width: 13,
+                                  height: 13,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: Colors.blueAccent,
+                                    border: Border.all(
+                                      color: Colors.white,
+                                      width: 2.2,
+                                    ),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.blueAccent.withValues(
+                                          alpha: 0.65,
+                                        ),
+                                        blurRadius: 8,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                ],
+              ),
+              Positioned(
+                top: 10,
+                left: 10,
+                child: _buildGpsStatusBadge(isVi),
+              ),
+              Positioned(
+                bottom: 10,
+                right: 10,
+                child: Material(
+                  color: theme.colorScheme.surface.withValues(alpha: 0.92),
+                  shape: const CircleBorder(),
+                  elevation: 3,
+                  child: IconButton(
+                    tooltip: isVi ? 'Định vị tôi' : 'Locate Me',
+                    onPressed: _locating
+                        ? null
+                        : () => _locateMe(showErrorSnackbar: true),
+                    icon: _locating
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Icon(
+                            Icons.my_location,
+                            size: 20,
+                            color: accentPrimary,
+                          ),
+                  ),
+                ),
+              ),
             ],
           ),
         ),
@@ -425,8 +745,11 @@ class _RunTrackerScreenState extends State<RunTrackerScreen> {
                   Expanded(
                     child: _statBox(
                       '${l10n.heartRateLabel}${currentZone > 0 ? " (Z$currentZone)" : ""}',
-                      _currentHr > 0 ? '$_currentHr bpm' : '-- bpm',
+                      activeHr > 0 ? '$activeHr bpm' : '-- bpm',
                       accent: AppTheme.hrRed,
+                      subtitle: (!_useSimulator && widget.liveWatchHrBpm == null)
+                          ? (isVi ? 'Kết nối Tetra 4' : 'Connect Tetra 4')
+                          : null,
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -485,7 +808,76 @@ class _RunTrackerScreenState extends State<RunTrackerScreen> {
     );
   }
 
-  Widget _statBox(String label, String value, {Color? accent}) {
+  Widget _buildGpsStatusBadge(bool isVi) {
+    final Color dotColor;
+    final String label;
+
+    if (_useSimulator) {
+      dotColor = AppTheme.skyBlue;
+      label = isVi ? 'GPS: Mô phỏng' : 'GPS: Simulator';
+    } else if (_permissionDenied) {
+      dotColor = AppTheme.hrRed;
+      label = isVi ? 'GPS: Chưa cấp quyền' : 'GPS: No permission';
+    } else if (_gpsAccuracyMeters == null) {
+      dotColor = AppTheme.hrRed;
+      label = isVi ? 'GPS: Đang tìm tín hiệu...' : 'GPS: Waiting...';
+    } else {
+      final acc = _gpsAccuracyMeters!;
+      if (acc <= 15.0) {
+        dotColor = AppTheme.emerald;
+      } else if (acc <= 30.0) {
+        dotColor = const Color(0xFFF59E0B);
+      } else {
+        dotColor = AppTheme.hrRed;
+      }
+      label = 'GPS: ±${acc.round()}m';
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: Colors.black.withValues(alpha: 0.72),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: dotColor.withValues(alpha: 0.7), width: 1),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(
+              color: dotColor,
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: dotColor.withValues(alpha: 0.7),
+                  blurRadius: 5,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+              fontFeatures: [FontFeature.tabularFigures()],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _statBox(
+    String label,
+    String value, {
+    Color? accent,
+    String? subtitle,
+  }) {
     final resolvedAccent = accent ?? Theme.of(context).colorScheme.primary;
     return Card(
       child: Padding(
@@ -502,6 +894,19 @@ class _RunTrackerScreenState extends State<RunTrackerScreen> {
                 color: resolvedAccent,
               ),
             ),
+            if (subtitle != null) ...[
+              const SizedBox(height: 2),
+              Text(
+                subtitle,
+                style: TextStyle(
+                  fontSize: 9.5,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
           ],
         ),
       ),

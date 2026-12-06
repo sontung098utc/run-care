@@ -32,13 +32,17 @@ void main() {
       expect(find.text('Injuries'), findsOneWidget);
       expect(find.text('Profile'), findsOneWidget);
 
-      // Default tab is 0 (Home / Coach)
+      // Default tab is 0 (Home / Coach) with honest disconnected watch status
       expect(find.text('WEEKLY GOAL'), findsOneWidget);
+      expect(find.text('Tetra 4 • Not connected'), findsOneWidget);
 
-      // Switch to Tab 1 (Run)
+      // Switch to Tab 1 (Run): Real GPS is default with Locate Me & honest HR
       await tester.tap(find.text('Run'));
       await tester.pump(const Duration(milliseconds: 200));
       expect(find.text('START RUN'), findsOneWidget);
+      expect(find.byIcon(Icons.my_location), findsOneWidget);
+      expect(find.text('-- bpm'), findsOneWidget);
+      expect(find.text('Connect Tetra 4'), findsOneWidget);
 
       // Switch to Tab 2 (Academy)
       await tester.tap(find.text('Academy'));
@@ -50,11 +54,16 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
       expect(find.byType(NavigationBar), findsOneWidget);
 
-      // Switch to Tab 4 (Profile)
+      // Switch to Tab 4 (Profile) & verify Watch setup sheet has Show All BLE Devices
       await tester.tap(find.text('Profile'));
       await tester.pump(const Duration(milliseconds: 200));
       expect(find.text('Aolon Tetra 4 Setup'), findsOneWidget);
       expect(find.textContaining('Biometric Profile'), findsOneWidget);
+      await tester.tap(find.text('Aolon Tetra 4 Setup'));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Show All BLE Devices'), findsOneWidget);
+      Navigator.of(tester.element(find.text('Show All BLE Devices'))).pop();
+      await tester.pump(const Duration(milliseconds: 300));
 
       // Toggle Dark -> Light theme mode in AppBar
       await tester.tap(find.byIcon(Icons.light_mode_rounded));
